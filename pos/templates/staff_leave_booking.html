@@ -1,0 +1,153 @@
+{% extends "layouts2/main.html" %}
+
+{% block content %}
+<style>
+    .leave-page { --box: #f6f8fb; --line: #e2e6ee; --soft: #6b7487; --strong: #1b2850; --today: #fff6e0; --full: #d9f5e5; --full-text: #11693b; --half: #ffe9c9; --half-text: #8a4b00; --sunday: #d92d20; }
+    html[data-layout-mode=dark_mode] .leave-page { --box: #353b70; --line: #474d85; --soft: #b9c1e6; --strong: #fff; --today: #4d4660; --full: #1c5a43; --full-text: #c9f7de; --half: #6b4716; --half-text: #ffe3b8; --sunday: #ff8f87; }
+    html[data-layout-mode=dark_mode][data-layout-style] .page-wrapper .content { background: #2a2f5c; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
+
+    .leave-page .top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .leave-page h4 { margin: 0; color: var(--strong); }
+    .leave-page .month-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .leave-page .month-nav select { width: 135px; }
+    .leave-page .month-nav input { width: 90px; }
+    .leave-page .month-nav .step { border: 1px solid var(--line); color: var(--strong); background: var(--box); }
+
+    .leave-page .form-control { height: 40px; }
+    .leave-page select.form-control { appearance: auto; }
+    html[data-layout-mode=dark_mode] .leave-page .form-control { color: #fff; color-scheme: dark; }
+
+    .leave-page .book { display: grid; grid-template-columns: 1fr 1.6fr 1fr auto; gap: 12px; align-items: end; padding: 16px; margin-bottom: 16px; background: var(--box); border: 1px solid var(--line); border-radius: 10px; }
+    .leave-page .book label { margin-bottom: 4px; font-weight: 600; color: var(--strong); }
+    .leave-page .book .btn { height: 40px; }
+
+    .leave-page .summary { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 10px; color: var(--soft); }
+    .leave-page .summary b { color: var(--strong); }
+
+    .leave-page .days { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .leave-page .day { display: flex; gap: 16px; align-items: center; padding: 8px 14px; }
+    .leave-page .day + .day { border-top: 1px solid var(--line); }
+    .leave-page .day.today { scroll-margin-top: 90px; background: var(--today); box-shadow: inset 4px 0 0 #ff9f43; }
+    .leave-page .date { flex: 0 0 130px; display: flex; gap: 10px; align-items: center; color: var(--soft); }
+    .leave-page .date b { width: 28px; font-size: 20px; text-align: right; color: var(--strong); }
+    .leave-page .sunday .date, .leave-page .sunday .date b { color: var(--sunday); }
+    .leave-page .today-mark { padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 700; background: #ff9f43; color: #1b1b3a; }
+
+    .leave-page .people { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+    .leave-page .person { display: flex; gap: 10px; align-items: center; padding: 5px 10px; background: var(--box); border: 1px solid var(--line); border-radius: 8px; }
+    .leave-page .person strong { display: block; line-height: 1.3; color: var(--strong); }
+    .leave-page .person small { color: var(--soft); }
+    .leave-page .type { padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--half); color: var(--half-text); }
+    .leave-page .type.full { background: var(--full); color: var(--full-text); }
+    .leave-page .remove { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; font-size: 18px; line-height: 1; background: transparent; color: var(--sunday); }
+    .leave-page .remove:hover, .leave-page .remove:focus-visible { background: #d92d20; color: #fff; }
+    .leave-page .none { color: var(--soft); }
+
+    @media (max-width: 767px) {
+        .leave-page .book { grid-template-columns: 1fr 1fr; }
+        .leave-page .book .wide { grid-column: 1 / -1; }
+        .leave-page .day { flex-direction: column; align-items: stretch; gap: 6px; }
+        .leave-page .date { flex-basis: auto; }
+        .leave-page .date b { width: auto; }
+        .leave-page .person { width: 100%; }
+        .leave-page .person .name { flex: 1; }
+    }
+</style>
+
+<div class="leave-page">
+    <div class="top">
+        <h4>Staff Leave Booking</h4>
+
+        <form method="get" class="month-nav">
+            <a class="btn step" href="?month={{ previous_month.month }}&amp;year={{ previous_month.year }}" aria-label="Previous month" title="Previous month">&lsaquo;</a>
+            <select name="month" class="form-control" aria-label="Month">
+                {% for number, name in month_choices %}
+                <option value="{{ number }}" {% if number == month %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+            <input type="number" name="year" value="{{ year|stringformat:'d' }}" min="2000" max="2100" class="form-control" aria-label="Year" required>
+            <button type="submit" class="btn btn-warning">Show</button>
+            <a class="btn step" href="?month={{ next_month.month }}&amp;year={{ next_month.year }}" aria-label="Next month" title="Next month">&rsaquo;</a>
+            <a class="btn step" href="{% url 'staff_leave_booking' %}#today">Today</a>
+        </form>
+    </div>
+
+    <form method="post" action="{% url 'add_staff_leave' %}" class="book">
+        {% csrf_token %}
+        <div>
+            <label for="leave_date">Date</label>
+            <input type="date" name="leave_date" id="leave_date" class="form-control" min="{{ today|date:'Y-m-d' }}" max="{{ last_booking_day|date:'Y-m-d' }}" required>
+        </div>
+        <div class="wide">
+            <label for="staff_id">Staff</label>
+            <select name="staff_id" id="staff_id" class="form-control" required>
+                <option value="">Select staff</option>
+                {% for staff in staff_list %}
+                <option value="{{ staff.id }}">{{ staff.staff_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="leave_type">Leave</label>
+            <select name="leave_type" id="leave_type" class="form-control">
+                <option value="FULL">Full day</option>
+                <option value="HALF_MORNING">Half day, morning</option>
+                <option value="HALF_AFTERNOON">Half day, afternoon</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-success wide">Book leave</button>
+    </form>
+
+    <div class="summary">
+        <span><b>{{ start_date|date:"F Y" }}</b></span>
+        <span>Full day: <b>{{ full_count }}</b></span>
+        <span>Half day: <b>{{ half_count }}</b></span>
+    </div>
+
+    <div class="days">
+        {% for day in days %}
+        <div class="day{% if day.date == today %} today{% endif %}{% if day.date.weekday == 6 %} sunday{% endif %}"{% if day.date == today %} id="today"{% endif %}>
+            <div class="date">
+                <b>{{ day.date|date:"j" }}</b>
+                <span>{{ day.date|date:"l" }}{% if day.date == today %} <span class="today-mark">Today</span>{% endif %}</span>
+            </div>
+            <div class="people">
+                {% for leave in day.leaves %}
+                <div class="person">
+                    <div class="name">
+                        <strong>{{ leave.staff.staff_name }}</strong>
+                        <small>Booked {{ leave.created_at|date:"j M, g:i A" }}</small>
+                    </div>
+                    <span class="type{% if leave.leave_type == 'FULL' %} full{% endif %}">{% if leave.leave_type == "FULL" %}Full day{% elif leave.leave_type == "HALF_MORNING" %}Morning{% else %}Afternoon{% endif %}</span>
+                    {% if request.user.is_superuser %}
+                    <form method="post" action="{% url 'delete_staff_leave' leave.id %}" data-confirm="Delete the leave of {{ leave.staff.staff_name }} on {{ day.date|date:'j F Y' }}?">
+                        {% csrf_token %}
+                        <button type="submit" class="remove" aria-label="Delete the leave of {{ leave.staff.staff_name }}" title="Delete">&times;</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <span class="none">No leave</span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+<script>
+    // The billing menu on top. Set after the page is ready, because the layout sets its own style then
+    $(function () {
+        document.documentElement.setAttribute('data-layout-style', 'modern');
+        document.documentElement.setAttribute('data-nav-color', 'light');
+    });
+
+    document.querySelectorAll('.leave-page form[data-confirm]').forEach(form => {
+        form.addEventListener('submit', event => {
+            if (!confirm(form.dataset.confirm)) event.preventDefault();
+        });
+    });
+</script>
+{% endblock footer %}
