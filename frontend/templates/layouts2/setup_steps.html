@@ -1,0 +1,75 @@
+{% load static %}
+{# The three steps of a new shop: the steps on the left, the form of the page on the right #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} - LedgerPro</title>
+
+  <link rel="icon" href="{% static 'bootstrap/assets/img/favicon.png' %}">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="{% static 'bootstrap/assets/css/bootstrap.min.css' %}">
+  <script src="{% static 'bootstrap/assets/js/jquery-3.7.1.min.js' %}"></script>
+
+  <style>
+    body { margin: 0; background: #fff; color: #46586b; font: 400 16px/1.5 Nunito, 'Segoe UI', sans-serif; }
+    h1, h2 { margin: 0; color: #092c4c; font-weight: 800; line-height: 1.2; }
+    a { color: #092c4c; }
+    .page { display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; min-height: 100vh; }
+
+    .welcome { display: flex; flex-direction: column; padding: 48px; background: #092c4c; color: #d5dfe8; }
+    .welcome img { align-self: flex-start; height: 52px; }
+    .welcome h1 { margin: auto 0 32px; color: #fff; font-size: 38px; }
+    .steps { margin: 0 0 auto; padding: 0; list-style: none; counter-reset: step; }
+    .steps li { position: relative; padding: 0 0 26px 52px; counter-increment: step; }
+    .steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 34px; height: 34px; border: 2px solid #5d7a94; border-radius: 50%; color: #d5dfe8; font-weight: 800; line-height: 30px; text-align: center; }
+    .steps li:not(:last-child)::after { content: ''; position: absolute; left: 16px; top: 38px; bottom: 4px; width: 2px; background: #38566f; }
+    .step2 .steps li:first-child::before { content: '\2713'; border-color: #fe9f43; color: #fe9f43; }
+    .step1 .steps li:nth-child(1)::before, .step2 .steps li:nth-child(2)::before { border-color: #fe9f43; background: #fe9f43; color: #092c4c; }
+    .steps b { display: block; color: #fff; font-size: 18px; line-height: 34px; }
+
+    .forms { display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 560px; margin: 0 auto; padding: 40px 24px; }
+    .forms h2 { font-size: 28px; }
+    .intro { margin: 6px 0 26px; }
+    label { color: #092c4c; font-weight: 700; }
+    .form-control { margin-top: 5px; padding: 11px 13px; border: 1px solid #8a98a6; border-radius: 6px; color: #092c4c; font-weight: 400; }
+    .form-control:focus { border-color: #fe9f43; box-shadow: 0 0 0 3px rgba(254, 159, 67, .35); }
+    .btn-primary { --bs-btn-active-bg: #f58d26; --bs-btn-active-color: #092c4c; --bs-btn-disabled-bg: #fe9f43; --bs-btn-disabled-color: #092c4c; width: 100%; margin-top: 22px; padding: 13px; border: 0; border-radius: 6px; background: #fe9f43; color: #092c4c; font-weight: 800; }
+    .btn-primary:hover { background: #f58d26; }
+    .btn-primary:disabled { opacity: .7; }
+    .btn-primary:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #092c4c; outline-offset: 2px; }
+
+    @media (max-width: 860px) {
+      .page { display: block; }
+      .welcome { padding: 20px 24px; }
+      .welcome img { height: 42px; }
+      .welcome h1, .steps { display: none; }
+      .forms { padding: 28px 24px; }
+    }
+  </style>
+  {% block style %}{% endblock %}
+</head>
+
+<body class="step{% block step %}1{% endblock %}">
+
+<div class="page">
+    <div class="welcome">
+        <img src="{% static 'bootstrap/assets/img/ledgerpro-dark.svg' %}" alt="LedgerPro">
+        <h1>Set up your shop in three steps</h1>
+        <ol class="steps">
+            <li><b>Create your account</b>You are the owner, and you can add your staff later.</li>
+            <li><b>Add your company</b>The name and address that are printed on the bill.</li>
+            <li><b>Start billing</b>Enter your items, or scan and sell.</li>
+        </ol>
+    </div>
+
+    <main class="forms">
+{% block content %}{% endblock %}
+    </main>
+</div>
+
+<script src="{% static 'bootstrap/assets/js/bootstrap.bundle.min.js' %}"></script>
+{% block footer %}{% endblock %}
+</body>
+</html>

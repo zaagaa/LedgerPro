@@ -1,0 +1,120 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
+        <meta name="robots" content="noindex, nofollow">
+        <meta name="django-app" content="true">
+        <title>Sign In - LedgerPro</title>
+
+		<script src="{% static 'bootstrap/assets/js/theme-script.js' %}"></script>
+
+		<!-- Favicon -->
+        <link rel="shortcut icon" type="image/x-icon" href="{% static 'bootstrap/assets/img/favicon.png' %}">
+
+		<!-- Bootstrap CSS -->
+        <link rel="stylesheet" href="{% static 'bootstrap/assets/css/bootstrap.min.css' %}">
+
+        <!-- Fontawesome CSS -->
+		<link rel="stylesheet" href="{% static 'bootstrap/assets/plugins/fontawesome/css/fontawesome.min.css' %}">
+		<link rel="stylesheet" href="{% static 'bootstrap/assets/plugins/fontawesome/css/all.min.css' %}">
+
+		<!-- Main CSS -->
+        <link rel="stylesheet" href="{% static 'bootstrap/assets/css/style.css' %}">
+
+    </head>
+    <body class="account-page">
+
+        <div id="global-loader" >
+			<div class="whirly-loader"> </div>
+		</div>
+
+		<!-- Main Wrapper -->
+        <div class="main-wrapper">
+			<div class="account-content">
+				<div class="login-wrapper login-new">
+                    <div class="container">
+                        <div class="login-content user-login">
+                            <div class="login-logo">
+                                <img src="{% static 'bootstrap/assets/img/ledgerpro-light.svg' %}" alt="img">
+                                <a href="/" class="login-logo logo-white">
+                                    <img src="{% static 'bootstrap/assets/img/ledgerpro-dark.svg' %}"  alt="">
+                                </a>
+                            </div>
+                            <form action="" method="POST" name="login_form">
+								 {% csrf_token %}
+                                <div class="login-userset" style="width: 350px; max-width: 100%;">
+                                    <div class="login-userheading">
+                                        <h3>Sign In</h3>
+
+                                    </div>
+                                    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+                                    <div class="form-login">
+                                        <label class="form-label">Username</label>
+                                        <div class="form-addons">
+                                            <input type="text" name="username" class="form-control" aria-label="Username" value="{{ request.POST.username }}" required {% if not error %}autofocus{% endif %}>
+                                            <img src="{% static 'bootstrap/assets/img/icons/mail.svg' %}" alt="img">
+                                        </div>
+                                    </div>
+                                    <div class="form-login">
+                                        <label>Password</label>
+                                        <div class="pass-group">
+                                            <input type="password" name="password" class="pass-input" aria-label="Password" required {% if error %}autofocus{% endif %}>
+                                            <span class="fas toggle-password fa-eye-slash"></span>
+                                        </div>
+                                    </div>
+                                    <div class="form-login">
+                                        <button class="btn btn-login" type="submit">Sign In</button>
+                                    </div>
+                                    <details class="mb-3">
+                                        <summary>Forgot password?</summary>
+                                        <p class="mt-2 mb-0">Ask the Super Admin of your shop. They can set a new password for you in User Setting.</p>
+                                    </details>
+                                    {% if user_count == 0 %}
+                                    <div class="signinform">
+                                        <h4>New on our platform?<a href="/authenticate/signup/" class="hover-a"> Create an account</a></h4>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </form>
+
+                        </div>
+                        <div class="my-4 d-flex justify-content-center align-items-center copyright-text">
+                            <p>Copyright &copy; LedgerPro. All rights reserved</p>
+                        </div>
+                    </div>
+                </div>
+			</div>
+        </div>
+		<!-- /Main Wrapper -->
+
+
+		<!-- jQuery -->
+        <script src="{% static 'bootstrap/assets/js/jquery-3.7.1.min.js' %}"></script>
+
+         <!-- Feather Icon JS -->
+		<script src="{% static 'bootstrap/assets/js/feather.min.js' %}"></script>
+
+		<!-- Bootstrap Core JS -->
+        <script src="{% static 'bootstrap/assets/js/bootstrap.bundle.min.js' %}"></script>
+
+		<!-- Custom JS -->
+<script src="{% static 'bootstrap/assets/js/script.js' %}"></script>
+
+
+    </body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
