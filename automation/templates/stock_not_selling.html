@@ -1,0 +1,60 @@
+{% extends 'stock_base.html' %}
+{% load custom_filters %}
+
+{% block stock %}
+<div class="panel">
+    <div class="panel-top">
+        <h5>No sale for {{ days }} days or more</h5>
+        <div>
+            {% for choice in day_choices %}
+            <a href="?days={{ choice }}" class="btn {% if choice == days %}btn-warning{% else %}plain{% endif %}">{{ choice }} days</a>
+            {% endfor %}
+        </div>
+    </div>
+    {% if rows %}
+    {% include 'stock_filters.html' %}
+    <div class="totals">
+        <span>Items: <b data-total="count"></b></span>
+        <span>Pieces left: <b data-total="left"></b></span>
+        <span>Value: <b data-total="value"></b></span>
+    </div>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Supplier</th>
+                    <th>Last sale</th>
+                    <th>Last purchase</th>
+                    <th class="num">Days</th>
+                    <th class="num">Left</th>
+                    <th class="num">Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                {% with item=row.item %}
+                <tr class="stock-row" data-name="{{ item.name }}" data-brand="{{ item.brand }}"
+                    data-supplier="{% for supplier in item.suppliers %}{{ supplier.supplier_name }}|{% endfor %}"
+                    data-search="{{ item.description }} {% for stock in item.stocks %}{{ stock.barcode }} {{ stock.supplier.supplier_name }} {% endfor %}"
+                    data-left="{{ item.left|stringformat:'f' }}" data-value="{{ item.value|stringformat:'f' }}">
+                    <td class="main"><a href="{% url 'stock_item_history' item.id %}">{{ item.name }}{% if item.brand %} – {{ item.brand }}{% endif %}</a><small>{{ item.details|join:", " }}</small></td>
+                    <td>{% for supplier in item.suppliers %}{{ supplier.supplier_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+                    <td>{{ row.last_sale|date:"d M Y"|default:"Never sold" }}</td>
+                    <td>{{ row.last_purchase|date:"d M Y" }}</td>
+                    <td class="num main">{{ row.days }}</td>
+                    <td class="num">{{ item.left|floatformat }}</td>
+                    <td class="num">{{ item.value|intcomma_indian }}</td>
+                </tr>
+                {% endwith %}
+                {% endfor %}
+                <tr class="no-match d-none"><td colspan="7" class="text-center">No item matches.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="mt-3 mb-0">Days are counted from the last sale or the last purchase, whichever is later.</p>
+    {% else %}
+    <p class="empty mb-0">Every item in stock was sold or bought in the last {{ days }} days.</p>
+    {% endif %}
+</div>
+{% endblock %}
