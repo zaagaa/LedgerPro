@@ -1,0 +1,79 @@
+{% extends 'stock_base.html' %}
+
+{% block stock %}
+<div class="note">
+    {% if whatsapp_on %}
+    Automatic WhatsApp orders are <b>on</b>. Suppliers with a WhatsApp number get their order from the app, and a reminder after 2 days.
+    {% else %}
+    Automatic WhatsApp orders are <b>off</b>. Use "Copy order" and send it to the supplier yourself.
+    {% endif %}
+</div>
+
+{% for group in groups %}
+<div class="panel">
+    <div class="panel-top">
+        <div>
+            <h5>{% if group.supplier %}{{ group.supplier.supplier_name }}{% else %}Supplier not chosen{% endif %}</h5>
+            {% if group.last_sent %}<small>WhatsApp order last sent {{ group.last_sent|date:"j M Y, g:i A" }}</small>{% endif %}
+            {% if not group.supplier %}<small>Choose the supplier in <a href="{% url 'stock_limits' %}">Minimum &amp; Maximum</a></small>{% endif %}
+        </div>
+        <button type="button" class="btn plain copy-order">Copy order</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th class="num">Left</th>
+                    <th class="num">Minimum</th>
+                    <th class="num">Maximum</th>
+                    <th class="num">Order pieces</th>
+                    <th class="num">Pieces in a box</th>
+                    <th class="num">Boxes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in group.items %}
+                <tr data-order="{{ item.description }}: {{ item.order_boxes }} {% if item.per_box == 1 %}pieces{% else %}boxes ({{ item.per_box }} pieces each){% endif %}">
+                    <td class="main"><a href="{% url 'stock_item_history' item.id %}">{{ item.name }}{% if item.brand %} – {{ item.brand }}{% endif %}</a><small>{{ item.details|join:", " }}</small></td>
+                    <td class="num"><span class="mark {% if item.left > 0 %}low{% else %}bad{% endif %}">{{ item.left|floatformat }}</span></td>
+                    <td class="num">{{ item.setting.minimum_stock|floatformat }}</td>
+                    <td class="num">{{ item.setting.maximum_stock|floatformat }}</td>
+                    <td class="num main">{{ item.order_quantity|floatformat }}</td>
+                    <td class="num">{{ item.per_box }}</td>
+                    <td class="num main">{{ item.order_boxes }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% empty %}
+<div class="panel empty">Nothing to order. Items come here when the pieces left reach the minimum you set in <a href="{% url 'stock_limits' %}">Minimum &amp; Maximum</a>.</div>
+{% endfor %}
+{% endblock %}
+
+{% block stock_script %}
+<script>
+    function copyText(text) {
+        if (navigator.clipboard) return navigator.clipboard.writeText(text);
+        // Without https the browser has no clipboard, except on the shop computer itself
+        const area = document.createElement('textarea');
+        area.value = text;
+        document.body.append(area);
+        area.select();
+        const copied = document.execCommand('copy');
+        area.remove();
+        return copied ? Promise.resolve() : Promise.reject();
+    }
+
+    document.querySelectorAll('.stock-page .copy-order').forEach(button => {
+        button.addEventListener('click', () => {
+            const lines = [...button.closest('.panel').querySelectorAll('[data-order]')].map(row => row.dataset.order);
+            copyText(['Purchase Order', '', ...lines].join('\n'))
+                .then(() => { button.textContent = 'Copied'; }, () => { button.textContent = 'Could not copy'; })
+                .then(() => setTimeout(() => { button.textContent = 'Copy order'; }, 2000));
+        });
+    });
+</script>
+{% endblock %}

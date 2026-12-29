@@ -1,0 +1,93 @@
+{% extends 'stock_base.html' %}
+
+{% block stock %}
+{% if items %}
+<div class="panel">
+    <label for="history_item">Item</label>
+    <select id="history_item" class="form-control">
+        <option value="">Select an item</option>
+        {% for choice in items %}
+        <option value="{% url 'stock_item_history' choice.id %}" {% if choice.id == item.id %}selected{% endif %}>{{ choice.description }} ({{ choice.left|floatformat }} left)</option>
+        {% endfor %}
+    </select>
+</div>
+
+{% if item %}
+<div class="panel">
+    <div class="panel-top"><h5>{{ item.description }}</h5></div>
+    <div class="totals">
+        <span>Bought: <b>{{ item.bought|floatformat }}</b></span>
+        <span>Sold: <b>{{ item.sold|floatformat }}</b></span>
+        <span>Left: <b>{{ item.left|floatformat }}</b></span>
+    </div>
+    {% if differs %}
+    <div class="note">The stock counter says {{ item.sold|floatformat }} sold, but the bills add up to {{ sold_on_bills|floatformat }}. Please count these pieces in the shop.</div>
+    {% endif %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Details</th>
+                    <th class="num">In</th>
+                    <th class="num">Out</th>
+                    <th class="num">Left</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in entries %}
+                <tr>
+                    <td>{{ entry.day|date:"d M Y" }}</td>
+                    <td>{% if entry.in %}Purchase{% if entry.supplier %} from {{ entry.supplier.supplier_name }}{% endif %}{% if entry.invoice_number %}, bill {{ entry.invoice_number }}{% endif %}{% else %}Sold{% endif %}</td>
+                    <td class="num">{% if entry.in %}{{ entry.in|floatformat }}{% endif %}</td>
+                    <td class="num">{% if entry.out %}{{ entry.out|floatformat }}{% endif %}</td>
+                    <td class="num main">{{ entry.left|floatformat }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-top"><h5>Barcodes</h5></div>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Barcode</th>
+                    <th>Supplier</th>
+                    <th class="num">Bought</th>
+                    <th class="num">Sold</th>
+                    <th class="num">Left</th>
+                    <th class="num">Sale price</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stock in item.stocks %}
+                <tr>
+                    <td class="main">{{ stock.barcode }}</td>
+                    <td>{{ stock.supplier.supplier_name }}</td>
+                    <td class="num">{{ stock.pieces_bought|floatformat }}</td>
+                    <td class="num">{{ stock.sold|default:0|floatformat }}</td>
+                    <td class="num main">{{ stock.pieces_left|floatformat }}</td>
+                    <td class="num">{{ stock.sale_price|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% else %}
+{% include 'stock_nothing.html' %}
+{% endif %}
+{% endblock %}
+
+{% block stock_script %}
+<script>
+    document.querySelector('#history_item')?.addEventListener('change', event => {
+        if (event.target.value) location.href = event.target.value;
+    });
+</script>
+{% endblock %}
