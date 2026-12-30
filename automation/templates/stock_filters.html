@@ -1,0 +1,24 @@
+<div class="filters">
+    <input type="search" class="form-control" data-filter="search" placeholder="Search item, size, supplier or barcode" aria-label="Search">
+    <select class="form-control" data-filter="name" aria-label="Item">
+        <option value="">All items</option>
+        {% for name in filter_names %}<option>{{ name }}</option>{% endfor %}
+    </select>
+    <select class="form-control" data-filter="brand" aria-label="Brand">
+        <option value="">All brands</option>
+        {% for name in filter_brands %}<option>{{ name }}</option>{% endfor %}
+    </select>
+    <select class="form-control" data-filter="supplier" aria-label="Supplier">
+        <option value="">All suppliers</option>
+        {% for name in filter_suppliers %}<option>{{ name }}</option>{% endfor %}
+    </select>
+    {% if with_status %}
+    <select class="form-control" data-filter="status" aria-label="Status">
+        <option value="">All stock</option>
+        <option>In stock</option>
+        <option>Low</option>
+        <option>Out of stock</option>
+        <option>Check count</option>
+    </select>
+    {% endif %}
+</div>

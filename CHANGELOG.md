@@ -1,0 +1,109 @@
+# What is new in LedgerPro
+
+LedgerPro has two version numbers. The newest is always on top.
+
+| | Where to see it | How a shop gets it |
+|---|---|---|
+| **Program** | The page **Check Update** | By itself since Setup 1.0.3, or **Check Update → Update Now** |
+| **Setup** (`LedgerPro_Setup.exe`) | Right-click the file → Properties → Details | Download the file and open it. Needed once for 1.0.3; later desktop apps come with the program |
+
+---
+
+# Program
+
+## 5.3.0.3 (30-12-2026)
+
+**Please note**
+
+- **LedgerPro now updates by itself**, once Setup 1.0.3 is installed. Please open the newest Setup once on every computer of the shop, first on the main computer. Until then everything stays as it is: **Check Update → Update Now**.
+
+**New**
+
+- The main computer downloads a new version in the background, while billing goes on. It is installed the next time LedgerPro is started, after a backup. The window says **Software is updating. Please wait...** with a progress bar.
+- The other computers wait until the main computer is ready, and then take the newest desktop app from it. They need no internet for that.
+- When the power fails during an update, LedgerPro puts itself in order the next time it is opened. A version that does not work on a computer is taken back, and the shop goes on with the earlier one.
+- **Update Now** is still there for those who do not want to wait. A computer that is never switched off gets the new version when LedgerPro is started again.
+
+## 5.3.0.2 (30-12-2026)
+
+**Please note**
+
+- **The bill of every shop changes to the design Classic**, also in shops that printed the old bill until now. Another design is one click away: **Settings → Bill Design → Set default**. Users for whom a design was already chosen keep it. A logo in the old bill is not on the new one.
+
+**New**
+
+- Bills are printed without the separate printer agent (agent.exe), which some antivirus programs block. On the main computer this works after the update; the other computers need Setup 1.0.2. Until then they print as before.
+- With Setup 1.0.2, each computer has its own **printer** and **Silent Print** switch at the top of the LedgerPro window, on the POS page. Until they are used, bills are printed as before. **Preferred Printer Name** and **Windows Silent Printing** are then no longer shown in **User Setting**; what is saved stays.
+- When a bill cannot be printed, LedgerPro tells why and offers **Print with Windows**. The bill is saved in any case.
+- **Letter mode** and **Picture mode** for each bill design (Settings → Bill Design → Silent Print). Letter mode prints the printer's own letters, which are much sharper; it is now the usual one. Picture mode prints the bill as before, with the chosen font and boxes. Bills with Tamil always use Picture mode.
+- GST on the new bill designs has two separate choices: **GST under each item** (show or not) and **GST at the end** (none, one line or a table).
+- **Settings → Bill Design → Print**: the printer is chosen from a list; its name need not be typed any more. Only a browser on another computer still asks for the name.
+- Shop name, address, phone, GST number and the last lines of the bill (THANK YOU! VISIT AGAIN!) are now changed at the top of **Settings → Bill Design** for all designs. The saved text of silent printing stays. **Change** on a design has them too, so everything on the paper is changed on one page, with the bill beside it.
+- **Pos Setting** is gone. What it had is at the top of **Settings → Bill Design**, and **Round Off** is in **General Setting**, where it was too. The old bill cannot be chosen any more; it is printed only if a design cannot be drawn, so that no customer is left without a bill.
+- **Set default** in **Settings → Bill Design**: one design for the whole shop. There is always a default; until another one is set it is Classic. A single user can have another design in **User Setting**.
+- **QR code on the bill** is switched on or off for the whole shop at the top of **Settings → Bill Design**. Until it is used there, the choice of each user in User Setting counts.
+- **Bundle** page: search by date and supplier, Today, Yesterday and All history, with totals. **Bundle Report** has the same.
+- **IP Address** in User Setting now works: this user can use LedgerPro only on that computer. Empty means every computer. Super Admin is never limited. **Please check the saved addresses after the update**; earlier versions saved them without using them.
+- **Documentation** opens the guide inside the program, also without internet.
+
+**Corrected**
+
+- User Setting: an empty IP address no longer shows and saves the word "None".
+- Bundle page: wrong dates and amounts are explained, a double click saves only one entry, and the Tab key works.
+
+## 5.3.0.1 (30-12-2026)
+
+**New**
+
+- 11 bill designs for 3 inch paper. Super Admin chooses one for each user in **User Setting**. Without a choice, the old bill is printed as before.
+- New page **Settings → Bill Design**: change a design, copy it as your own, choose font, thickness and content size, and print a sample.
+- The designs work with Windows printing and with silent printing. Silent printing needs Setup 1.0.1 on the computer with the printer; until then the old bill is printed.
+- Super Admin has print settings too.
+- A new shop is shown its first steps: HSN code, first item, first bill.
+
+**Corrected**
+
+- An item cannot be saved without an HSN code any more; a message tells what is missing.
+- After a new installation or a restored backup, the browser no longer holds on to a shop that is not there.
+
+## 5.3.0.0 (29-12-2026)
+
+**New**
+
+- New shops: sign up with email, 30 free days, enter the company, start billing.
+- New look of the login, sign-up and activation pages. Login errors are explained.
+- A notice before the subscription ends.
+- The shop's own name on the bill.
+
+**Corrected**
+
+- Shops without a GST number get bills without GST lines.
+
+---
+
+# Setup
+
+## 1.0.3 (30-12-2026)
+
+- LedgerPro updates by itself: the program and the desktop app, on all computers of the shop.
+- A progress bar while an update is installed, and **Main computer is updating** on the other computers.
+- When this version of the program is installed already and complete, Setup does not download it again.
+
+## 1.0.2 (30-12-2026)
+
+- The desktop app prints the bills itself, without the printer agent.
+- On the POS page, choose the printer of the computer at the top of the window. A later change is asked for first.
+- **Silent Print** beside it: on prints at once, off opens the Windows print window. LedgerPro asks before it is switched.
+- The printer agent stays for bills made in a browser on another computer. When it is blocked, it no longer shows an error window.
+
+## 1.0.1 (30-12-2026)
+
+- New printer agent: silent printing can print the new bill designs. The old bill is printed as before.
+- The Setup file shows its own version.
+
+## 1.0.0 (29-12-2026)
+
+- The first version: one file for every computer of the shop, main computer or another computer.
+- Installs the desktop app, the newest version of the program and everything it needs.
+- A shop that has LedgerPro already keeps its bills, items, pictures and licence. A backup is made first.
+- Updates with **Check Update** run in the background. When an update fails, the earlier version is put back.
