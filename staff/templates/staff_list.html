@@ -1,0 +1,218 @@
+{% extends 'layouts2/main.html' %}
+{% load custom_filters %}
+{% block header %}
+<style>
+  #staffPage { --line: #e6eaed; --soft: #5b6670; --strong: #092c4c; --hover: #fff8f1;
+               --edit: #a85a08; --stop: #5b6670; --del: #c81e1e; }
+  [data-layout-mode=dark_mode] #staffPage { --line: #353570; --soft: #a9b3dc; --strong: #ffffff; --hover: #26265a;
+               --edit: #ffb36b; --stop: #c3cbea; --del: #ff8f8f; }
+
+  #staffPage .page-title { color: var(--strong); }
+  #staffPage .staff-count { color: var(--soft); font-size: .875rem; }
+  #staffPage .staff-search { width: 280px; max-width: 100%; height: 36px; }
+  #staffPage .column-list { min-width: 210px; max-height: 60vh; overflow-y: auto; }
+  #staffPage .column-list label { display: block; padding: 4px 2px; cursor: pointer; }
+
+  #staffTable th, #staffTable td { border-bottom: 1px solid var(--line); padding: .6rem .75rem; }
+  #staffTable tbody td { color: var(--soft); font-size: .875rem; }
+  #staffTable tbody tr:last-child td { border-bottom: 0; }
+  #staffTable tbody tr:hover td { background: var(--hover); }
+  #staffTable tbody tr.just-rejoined td:first-child { box-shadow: inset 4px 0 #28c76f; }
+  #staffTable .num { text-align: right; font-variant-numeric: tabular-nums; }
+  #staffTable td .staff-detail-link { color: var(--strong) !important; font-weight: 600; }
+  #staffTable td .staff-detail-link:hover { text-decoration: underline; }
+
+  #staffTable .actions { text-align: right; }
+  #staffTable td .btn { background: transparent; box-shadow: none; border: 1px solid currentColor; font-weight: 600; }
+  #staffTable td .btn-edit { color: var(--edit) !important; }
+  #staffTable td .btn-stop { color: var(--stop) !important; }
+  #staffTable td .btn-del { color: var(--del) !important; }
+  #staffTable td .btn:hover, #staffTable td .btn:focus-visible { color: #fff !important; }
+  #staffTable td .btn-edit:hover, #staffTable td .btn-edit:focus-visible { background: #a85a08; border-color: #a85a08; }
+  #staffTable td .btn-stop:hover, #staffTable td .btn-stop:focus-visible { background: #5b6670; border-color: #5b6670; }
+  #staffTable td .btn-del:hover, #staffTable td .btn-del:focus-visible { background: #c81e1e; border-color: #c81e1e; }
+  @media (max-width: 575px) { #staffPage .staff-search { width: 100%; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="staffPage">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h4 class="page-title mb-1">Staff List</h4>
+    <div class="staff-count" id="staffCount" aria-live="polite">{{ staff_list|length }} active staff</div>
+  </div>
+  <div>
+    <a href="{% url 'rejoin_staff_page' %}" class="btn btn-sm btn-outline-success">Rejoin Staff</a>
+    <a href="{% url 'add_staff' %}" class="btn btn-sm btn-primary">Add Staff</a>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <input type="search" id="staffSearch" class="form-control staff-search" placeholder="Search name, mobile or staff ID"
+         aria-label="Search staff">
+  <div>
+    <div class="dropdown">
+      <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
+              data-bs-auto-close="outside">
+        Customize Columns
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end p-2 column-list">
+{% if request.user.is_superuser %}        <li><label><input type="checkbox" class="col-toggle me-1" value="salary" {% if 'salary' in columns %}checked{% endif %}> Salary</label></li>{% endif %}
+        <li><label><input type="checkbox" class="col-toggle me-1" value="esi_number" {% if 'esi_number' in columns %}checked{% endif %}> ESI Number</label></li>
+        <li><label><input type="checkbox" class="col-toggle me-1" value="epf_number" {% if 'epf_number' in columns %}checked{% endif %}> EPF Number</label></li>
+{% if request.user.is_superuser %}        <li><label><input type="checkbox" class="col-toggle me-1" value="epf_salary" {% if 'epf_salary' in columns %}checked{% endif %}> EPF Salary</label></li>{% endif %}
+{% if request.user.is_superuser %}        <li><label><input type="checkbox" class="col-toggle me-1" value="aadhar_number" {% if 'aadhar_number' in columns %}checked{% endif %}> Aadhar</label></li>{% endif %}
+        <li><label><input type="checkbox" class="col-toggle me-1" value="join_date" {% if 'join_date' in columns %}checked{% endif %}> Join Date</label></li>
+        <li><label><input type="checkbox" class="col-toggle me-1" value="exit_date" {% if 'exit_date' in columns %}checked{% endif %}> Exit Date</label></li>
+        <li><label><input type="checkbox" class="col-toggle me-1" value="dob" {% if 'dob' in columns %}checked{% endif %}> DOB</label></li>
+        <li><label><input type="checkbox" class="col-toggle me-1" value="address" {% if 'address' in columns %}checked{% endif %}> Address</label></li>
+        <li><label><input type="checkbox" class="col-toggle me-1" value="city" {% if 'city' in columns %}checked{% endif %}> City</label></li>
+        <li><label><input type="checkbox" class="col-toggle me-1" value="state" {% if 'state' in columns %}checked{% endif %}> State</label></li>
+        <li><label><input type="checkbox" class="col-toggle me-1" value="country" {% if 'country' in columns %}checked{% endif %}> Country</label></li>
+        <li><label><input type="checkbox" class="col-toggle me-1" value="pincode" {% if 'pincode' in columns %}checked{% endif %}> Pincode</label></li>
+        <li><label><input type="checkbox" class="col-toggle me-1" value="biometric_code" {% if 'biometric_code' in columns %}checked{% endif %}> Biometric Code</label></li>
+        <li class="pt-2"><button type="button" id="applyColumns" class="btn btn-sm btn-primary w-100">Apply</button></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-12">
+    <div class="card mb-4">
+      <div class="card-body p-0 table-responsive">
+        <table class="table" id="staffTable">
+          <thead>
+            <tr>
+              <th>Sl</th>
+              <th>Staff ID</th>
+              <th>Name</th>
+              <th>Mobile</th>
+              {% if 'salary' in columns %}<th class="num">Salary</th>{% endif %}
+              {% if 'esi_number' in columns %}<th>ESI Number</th>{% endif %}
+              {% if 'epf_number' in columns %}<th>EPF Number</th>{% endif %}
+              {% if 'epf_salary' in columns %}<th class="num">EPF Salary</th>{% endif %}
+              {% if 'aadhar_number' in columns %}<th>Aadhar</th>{% endif %}
+              {% if 'join_date' in columns %}<th>Join Date</th>{% endif %}
+              {% if 'exit_date' in columns %}<th>Exit Date</th>{% endif %}
+              {% if 'dob' in columns %}<th>DOB</th>{% endif %}
+              {% if 'address' in columns %}<th>Address</th>{% endif %}
+              {% if 'city' in columns %}<th>City</th>{% endif %}
+              {% if 'state' in columns %}<th>State</th>{% endif %}
+              {% if 'country' in columns %}<th>Country</th>{% endif %}
+              {% if 'pincode' in columns %}<th>Pincode</th>{% endif %}
+              {% if 'biometric_code' in columns %}<th>Biometric Code</th>{% endif %}
+              <th class="actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in staff_list %}
+            <tr class="staff-row{% if s.id|stringformat:'s' == just_rejoined_id %} just-rejoined{% endif %}"
+                data-search="{{ s.staff_name|lower }} {{ s.mobile|default_if_none:'' }} #{{ s.id|short_uuid|lower }}">
+              <td>{{ forloop.counter }}</td>
+              <td>#{{ s.id|short_uuid }}</td>
+              <td>
+                <a href="#" class="staff-detail-link" data-id="{{ s.id }}" data-bs-toggle="modal" data-bs-target="#staffDetailModal">
+                  {{ s.staff_name }}
+                </a>
+              </td>
+              <td>{{ s.mobile|default:"–" }}</td>
+              {% if 'salary' in columns %}<td class="num">{{ s.salary|floatformat:"-2"|default:"–" }}</td>{% endif %}
+              {% if 'esi_number' in columns %}<td>{{ s.esi_number|default:"–" }}</td>{% endif %}
+              {% if 'epf_number' in columns %}<td>{{ s.epf_number|default:"–" }}</td>{% endif %}
+              {% if 'epf_salary' in columns %}<td class="num">{{ s.epf_salary|floatformat:"-2"|default:"–" }}</td>{% endif %}
+              {% if 'aadhar_number' in columns %}<td>{{ s.aadhar_number|default:"–" }}</td>{% endif %}
+              {% if 'join_date' in columns %}<td>{{ s.join_date|date:"d M Y"|default:"–" }}</td>{% endif %}
+              {% if 'exit_date' in columns %}<td>{{ s.exit_date|date:"d M Y"|default:"–" }}</td>{% endif %}
+              {% if 'dob' in columns %}<td>{{ s.dob|date:"d M Y"|default:"–" }}</td>{% endif %}
+              {% if 'address' in columns %}<td>{{ s.address|default:"–" }}</td>{% endif %}
+              {% if 'city' in columns %}<td>{{ s.city|default:"–" }}</td>{% endif %}
+              {% if 'state' in columns %}<td>{{ s.state|default:"–" }}</td>{% endif %}
+              {% if 'country' in columns %}<td>{{ s.country|default:"–" }}</td>{% endif %}
+              {% if 'pincode' in columns %}<td>{{ s.pincode|default:"–" }}</td>{% endif %}
+              {% if 'biometric_code' in columns %}<td>{{ s.biometric_code|default:"–" }}</td>{% endif %}
+              <td class="actions">
+                <a href="{% url 'edit_staff' s.id %}" class="btn btn-sm btn-edit">Edit</a>
+                <a href="{% url 'discontinue_staff' s.id %}" class="btn btn-sm btn-stop"
+                   data-confirm="Discontinue {{ s.staff_name }}?">Discontinue</a>
+                {% if request.user.is_superuser %}
+                  <a href="{% url 'delete_staff' s.id %}" class="btn btn-sm btn-del"
+                     data-confirm="Delete {{ s.staff_name }} permanently?">Delete</a>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="20" class="text-center">No active staff available.</td></tr>
+            {% endfor %}
+            <tr id="noMatch" class="d-none"><td colspan="20" class="text-center">No staff match your search.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- Staff Detail Modal -->
+<div class="modal fade" id="staffDetailModal" tabindex="-1" aria-labelledby="staffDetailModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="staffDetailModalLabel">Staff Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="staff-detail-content">
+        <div class="text-center p-4">Loading...</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+<script>
+$(document).ready(function () {
+  $(".staff-detail-link").click(function (event) {
+    event.preventDefault();
+    const staffId = $(this).data("id");
+    $("#staff-detail-content").html('<div class="text-center p-4">Loading...</div>');
+    $.get("{% url 'staff_detail_ajax' %}", { id: staffId }, function (data) {
+      $("#staff-detail-content").html(data);
+    });
+  });
+
+  $("#staffTable").on("click", "[data-confirm]", function () {
+    return confirm($(this).data("confirm"));
+  });
+
+  const rows = $(".staff-row");
+  $("#staffSearch").on("input", function () {
+    const words = this.value.trim().toLowerCase().split(/\s+/);
+    let shown = 0;
+    rows.each(function () {
+      const text = this.dataset.search;
+      const match = words.every(word => text.includes(word));
+      this.classList.toggle("d-none", !match);
+      if (match) shown++;
+    });
+    $("#noMatch").toggleClass("d-none", shown > 0 || rows.length === 0);
+    $("#staffCount").text(shown === rows.length ? `${rows.length} active staff` : `${shown} of ${rows.length} active staff`);
+  }).trigger("input");
+
+  $("#applyColumns").click(function () {
+    const selected = [];
+    $(".col-toggle:checked").each(function () {
+      selected.push($(this).val());
+    });
+    $.post("{% url 'set_staff_columns' %}", {
+      columns: selected,
+      csrfmiddlewaretoken: '{{ csrf_token }}'
+    }, function () {
+      location.reload();
+    });
+  });
+});
+</script>
+{% endblock %}
