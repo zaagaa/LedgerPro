@@ -1,0 +1,135 @@
+{% extends 'layouts2/main.html' %}
+
+{% block content %}
+{% include 'bill_design_print.html' %}
+<style>
+.designs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.design{border:1px solid #ccc;border-radius:8px;padding:12px;display:flex;flex-direction:column}
+.design-paper{background:#e9e9e9;border-radius:6px;padding:10px;height:380px;overflow-y:auto;margin:8px 0}
+.design-paper .bd{margin:0 auto;--bd-zoom:.42}
+</style>
+
+<div class="page-header">
+    <div class="add-item d-flex">
+        <div class="page-title">
+            <h4>Bill Design</h4>
+            <h6>Change a bill, or copy one to make a new bill. Then pick it for each user in
+                <a href="{% url 'user_setting' %}">User Setting</a>.</h6>
+        </div>
+    </div>
+    <div class="page-btn">
+        <a href="{% url 'edit_bill_design' 'classic' %}?copy=1" class="btn btn-added">
+            <i data-feather="plus-circle" class="me-2"></i> New design</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="designs">
+            {% for design in designs %}
+            <div class="design">
+                <div>
+                    <strong>{{ forloop.counter }}. {{ design.name }}</strong>
+                    {% if design.own %}<span class="badge bg-info">Your design</span>{% endif %}
+                    {% if design.changed %}<span class="badge bg-warning">Changed</span>{% endif %}
+                </div>
+                <small class="text-muted">{% if design.users %}Used by: {{ design.users|join:", " }}{% else %}Not used yet{% endif %}</small>
+                <div class="design-paper">{{ design.html|safe }}</div>
+                <div class="row g-2 mb-2 design-font" data-key="{{ design.key }}">
+                    <div class="col-7">
+                        <label class="form-label mb-0" for="font_{{ design.key }}">Font</label>
+                        <select class="form-select form-select-sm" id="font_{{ design.key }}" data-choice="font" autocomplete="off">
+                            {% for value, name in fonts %}<option value="{{ value }}" {% if value == design.font %}selected{% endif %}>{{ name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-5">
+                        <label class="form-label mb-0" for="weight_{{ design.key }}">Thickness</label>
+                        <select class="form-select form-select-sm" id="weight_{{ design.key }}" data-choice="weight" autocomplete="off">
+                            {% for value, name in weights %}<option value="{{ value }}" {% if value == design.weight %}selected{% endif %}>{{ name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 d-flex align-items-center gap-2" role="group" aria-label="Content size">
+                        <span>Content size</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary item-size" data-step="-10" aria-label="Smaller content">&minus;</button>
+                        <output class="item-size-now">{{ design.item_size }}%</output>
+                        <button type="button" class="btn btn-sm btn-outline-secondary item-size" data-step="10" aria-label="Bigger content">+</button>
+                        <button type="button" class="btn btn-sm btn-link item-size" data-step="0">Reset</button>
+                        <input type="hidden" data-choice="item_size" value="{{ design.item_size }}" autocomplete="off">
+                    </div>
+                    <div class="col-12 not-saved" hidden>
+                        <button type="button" class="btn btn-sm btn-warning save-font">Save</button>
+                        <small class="text-muted" role="status">Not saved yet</small>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-auto">
+                    <a class="btn btn-sm btn-primary" href="{% url 'edit_bill_design' design.key %}">Change</a>
+                    <a class="btn btn-sm btn-secondary" href="{% url 'edit_bill_design' design.key %}?copy=1">Copy as new</a>
+                    <button type="button" class="btn btn-sm btn-success print-design">Print</button>
+                    {% if design.own or design.changed %}
+                    <form method="POST" action="{% url 'reset_bill_design' design.key %}"
+                          onsubmit="return confirm('{% if design.own %}Delete this design?{% else %}Bring the original design back? Your changes to it will be lost.{% endif %}');">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-danger">{% if design.own %}Delete{% else %}Original{% endif %}</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock content %}
+
+{% block footer %}
+<script>
+function sendFont(box, url) {
+    const sent = {};
+    box.find("[data-choice]").each(function() { sent[this.dataset.choice] = this.value; });
+    return fetch(url, {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}"},
+        body: JSON.stringify(sent),
+    });
+}
+
+const item_size_limits = [{{ item_size_limits|join:", " }}];
+
+$(".item-size").on("click", function() {
+    const input = $(this).closest(".design-font").find("[data-choice=item_size]");
+    const step = Number(this.dataset.step);
+    const size = step ? Number(input.val()) + step : 100;
+    input.val(Math.min(Math.max(size, item_size_limits[0]), item_size_limits[1])).trigger("change");
+});
+
+$(".design-font [data-choice]").on("change", async function() {
+    const box = $(this).closest(".design-font");
+    const mine = (box.data("latest") || 0) + 1;
+    box.data("latest", mine);
+    box.find(".not-saved").prop("hidden", false);
+    const size = Number(box.find("[data-choice=item_size]").val());
+    box.find(".item-size-now").text(size + "%");
+    box.find("[data-step='-10']").prop("disabled", size <= item_size_limits[0]);
+    box.find("[data-step='10']").prop("disabled", size >= item_size_limits[1]);
+    await new Promise(done => setTimeout(done, 250));  // + is often pressed several times
+    if (box.data("latest") !== mine) return;
+    const answer = await sendFont(box, "{% url 'preview_bill_design' %}?design=" + box.data("key"));
+    if (!answer.ok) return;
+    const data = await answer.json();
+    if (box.data("latest") === mine) box.closest(".design").find(".design-paper").html(data.html);
+});
+
+$(".save-font").on("click", async function() {
+    const box = $(this).closest(".design-font");
+    const button = $(this).prop("disabled", true);
+    const url = "{% url 'edit_bill_design' 'classic' %}".replace("classic", box.data("key"));
+    const answer = await sendFont(box, url).catch(() => null);
+    if (answer && answer.ok) { location.reload(); return; }
+    button.prop("disabled", false);
+    box.find("[role=status]").text("Not saved. Please try again.");
+});
+
+$(".print-design").on("click", function() {
+    askPrint($(this).closest(".design").find(".design-paper").html());
+});
+</script>
+{% endblock footer %}

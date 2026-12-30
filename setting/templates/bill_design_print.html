@@ -1,0 +1,75 @@
+{# Prints a sample bill: askPrint(html) asks for silent or Windows printing. Used by both Bill Design pages. #}
+<style id="design_css">{{ design_css|safe }}</style>
+
+<div class="modal fade" id="print_modal" tabindex="-1" aria-labelledby="print_heading">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="print_heading">How do you want to print?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label" for="sample_printer">Printer for silent printing</label>
+                <input class="form-control" id="sample_printer" list="sample_printers" autocomplete="off"
+                       placeholder="Name of the printer, as in Windows" value="{{ printers.0|default:'' }}">
+                <datalist id="sample_printers">{% for name in printers %}<option value="{{ name }}">{% endfor %}</datalist>
+                <div class="mt-3" id="print_answer" role="status"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="print_silent">Silent print</button>
+                <button type="button" class="btn btn-secondary" id="print_windows">Windows print</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'print_invoice_js.html' %}
+<script>
+let sample_bill = "";
+
+function sampleWithStyle() {
+    return "<div><style>" + document.getElementById("design_css").textContent + "</style>" + sample_bill + "</div>";
+}
+
+function askPrint(html) {
+    sample_bill = html;
+    $("#print_answer").text("");
+    $("#sample_printer").val(localStorage.getItem("sample_printer") || $("#sample_printer").val());
+    bootstrap.Modal.getOrCreateInstance("#print_modal").show();
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    $("#print_windows").on("click", function() {
+        $("#print_modal").one("hidden.bs.modal", () => printBill(sampleWithStyle()));
+        bootstrap.Modal.getInstance("#print_modal").hide();
+    });
+
+    $("#print_silent").on("click", async function() {
+        const printer = $("#sample_printer").val().trim();
+        const say = (text, bad) => $("#print_answer").text(text).toggleClass("text-danger", Boolean(bad));
+        if (!printer) { say("Type the name of the printer.", true); return; }
+        const button = $(this).prop("disabled", true);
+        say("Printing...");
+        try {
+            const picture = await billPicture(sampleWithStyle());
+            const answer = await fetch("{% url 'print_sample_bill' %}", {
+                method: "POST",
+                headers: {"Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}"},
+                body: JSON.stringify({...picture, printer_name: printer}),
+            });
+            const data = await answer.json();
+            if (data.status === "success") {
+                localStorage.setItem("sample_printer", printer);
+                say("Sent to " + printer + ".");
+            } else {
+                // The agent also sends the details of its error: the first line is enough
+                say(data.message.split("\n")[0], true);
+            }
+        } catch (error) {
+            console.error(error);
+            say("Not printed. Please try again.", true);
+        }
+        button.prop("disabled", false);
+    });
+});
+</script>
