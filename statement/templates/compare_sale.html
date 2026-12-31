@@ -1,0 +1,552 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Compare Festival Sale</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            color: #222;
+        }
+
+        h2 {
+            margin-bottom: 18px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            align-items: end;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .period-list {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: stretch;
+            margin-bottom: 18px;
+        }
+
+        .period-card {
+            width: 205px;
+            min-width: 205px;
+            padding: 12px;
+            border: 1px solid #d5d5d5;
+            border-radius: 6px;
+            background: #fafafa;
+            box-sizing: border-box;
+        }
+
+        .period-card.active {
+            border-color: #2563eb;
+        }
+
+        .period-card label {
+            display: block;
+            margin: 8px 0 5px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        input, select, button {
+            padding: 8px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .period-card input {
+            width: 100%;
+        }
+
+        .period-actions {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .period-actions button {
+            padding: 6px 8px;
+            font-size: 12px;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .company-select {
+            min-width: 190px;
+        }
+
+        .number-input {
+            width: 90px;
+        }
+
+        .primary-button {
+            background: #2563eb;
+            color: white;
+            border: 1px solid #2563eb;
+            border-radius: 4px;
+        }
+
+        .add-button {
+            background: #198754;
+            color: white;
+            border: 1px solid #198754;
+            border-radius: 4px;
+        }
+
+        .delete-button {
+            color: #b42318;
+        }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 1000px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        thead th {
+            background: #f1f3f5;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        th:first-child,
+        td:first-child {
+            text-align: center;
+        }
+
+        tbody tr:hover {
+            background: #f5f9ff;
+        }
+
+        .muted {
+            color: #888;
+        }
+
+        .sale-date {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .amount {
+            font-weight: 500;
+        }
+
+        .total-row {
+            font-weight: bold;
+            background: #fff3cd;
+        }
+
+        .total-row td {
+            border-top: 2px solid #d6b656;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                margin: 10px;
+            }
+
+            .period-card {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>Compare Festival Sale</h2>
+
+<form method="get" id="compare-form">
+
+    <div class="toolbar">
+
+        <div>
+            <label for="company">Company</label><br>
+            <select name="company" id="company" class="company-select">
+                <option value="all"
+                    {% if selected_company == 'all' %}selected{% endif %}>
+                    All Companies
+                </option>
+
+                {% for comp in companies %}
+                <option value="{{ comp.pk }}"
+                    {% if selected_company == comp.pk|stringformat:"s" %}
+                        selected
+                    {% endif %}>
+                    {{ comp.company_name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label for="columns">Number of columns</label><br>
+            <input
+                type="number"
+                name="columns"
+                id="columns"
+                class="number-input"
+                min="1"
+                max="20"
+                value="{{ column_count }}"
+                required
+            >
+        </div>
+
+        <button type="button" id="add-column"
+                class="add-button">
+            + Add Column
+        </button>
+
+        <button type="submit" class="primary-button">
+            Compare Sale
+        </button>
+
+        <a href="{% url 'compare_sale' %}">Reset</a>
+
+    </div>
+
+    <div class="section-title">Comparison Periods</div>
+
+    <div class="period-list" id="period-list">
+
+        {% for column in columns %}
+        <div class="period-card">
+
+            <label class="period-title">
+                Period {{ column.number }}
+            </label>
+
+            <label>Date</label>
+            <input
+                type="date"
+                name="date{{ column.number }}"
+                class="period-date"
+                value="{% if column.start_date %}{{ column.start_date|date:'Y-m-d' }}{% endif %}"
+            >
+
+            <label>Number of days</label>
+            <input
+                type="number"
+                name="days{{ column.number }}"
+                class="period-days"
+                min="1"
+                max="366"
+                value="{{ column.period_days }}"
+                required
+            >
+
+            <div class="period-actions">
+                <button type="button" class="move-left"
+                        title="Move period left">
+                    ← Left
+                </button>
+
+                <button type="button" class="move-right"
+                        title="Move period right">
+                    Right →
+                </button>
+
+                <button type="button" class="delete-button">
+                    Delete
+                </button>
+            </div>
+
+        </div>
+        {% endfor %}
+
+    </div>
+
+</form>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Day</th>
+
+                {% for column in columns %}
+                <th>
+                    Period {{ column.number }}
+
+                    {% if column.start_date %}
+                        <br>{{ column.start_date|date:"Y-m-d" }}
+                    {% else %}
+                        <br><span class="muted">Select a date</span>
+                    {% endif %}
+
+                    <br>
+                    <span class="muted">
+                        {{ column.period_days }} days
+                    </span>
+                </th>
+                {% endfor %}
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for row in comparison_rows %}
+            <tr>
+                <td>{{ row.day_number }}</td>
+
+                {% for cell in row.cells %}
+                <td>
+                    {% if cell %}
+                        <div class="sale-date">
+                            {{ cell.date|date:"d-m-Y D" }}
+                        </div>
+
+                        <div class="amount">
+                            ₹{{ cell.amount|floatformat:2 }}
+                        </div>
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+
+            <tr class="total-row">
+                <td>Total Sale</td>
+
+                {% for column in columns %}
+                <td>
+                    {% if column.start_date %}
+                        ₹{{ column.total|floatformat:2 }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                {% endfor %}
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+(function () {
+    const form = document.getElementById('compare-form');
+    const periodList = document.getElementById('period-list');
+    const columnInput = document.getElementById('columns');
+    const addButton = document.getElementById('add-column');
+
+    const MAX_COLUMNS = 20;
+    const MIN_COLUMNS = 1;
+
+    function getCards() {
+        return Array.from(
+            periodList.querySelectorAll('.period-card')
+        );
+    }
+
+    function createPeriod() {
+        const card = document.createElement('div');
+        card.className = 'period-card';
+
+        const title = document.createElement('label');
+        title.className = 'period-title';
+        title.textContent = 'Period';
+
+        const dateLabel = document.createElement('label');
+        dateLabel.textContent = 'Date';
+
+        const dateInput = document.createElement('input');
+        dateInput.type = 'date';
+        dateInput.className = 'period-date';
+
+        const daysLabel = document.createElement('label');
+        daysLabel.textContent = 'Number of days';
+
+        const daysInput = document.createElement('input');
+        daysInput.type = 'number';
+        daysInput.className = 'period-days';
+        daysInput.min = '1';
+        daysInput.max = '366';
+        daysInput.value = '20';
+        daysInput.required = true;
+
+        const actions = document.createElement('div');
+        actions.className = 'period-actions';
+
+        const leftButton = document.createElement('button');
+        leftButton.type = 'button';
+        leftButton.className = 'move-left';
+        leftButton.textContent = '← Left';
+
+        const rightButton = document.createElement('button');
+        rightButton.type = 'button';
+        rightButton.className = 'move-right';
+        rightButton.textContent = 'Right →';
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'delete-button';
+        deleteButton.textContent = 'Delete';
+
+        actions.append(leftButton, rightButton, deleteButton);
+        card.append(
+            title,
+            dateLabel,
+            dateInput,
+            daysLabel,
+            daysInput,
+            actions
+        );
+
+        return card;
+    }
+
+    function updatePeriods() {
+        const cards = getCards();
+
+        cards.forEach((card, index) => {
+            const number = index + 1;
+
+            card.querySelector('.period-title').textContent =
+                'Period ' + number;
+
+            card.querySelector('.period-date').name =
+                'date' + number;
+
+            card.querySelector('.period-days').name =
+                'days' + number;
+
+            card.querySelector('.move-left').disabled =
+                index === 0;
+
+            card.querySelector('.move-right').disabled =
+                index === cards.length - 1;
+
+            card.querySelector('.delete-button').disabled =
+                cards.length <= MIN_COLUMNS;
+        });
+
+        columnInput.value = cards.length;
+        addButton.disabled = cards.length >= MAX_COLUMNS;
+    }
+
+    function addPeriod() {
+        if (getCards().length >= MAX_COLUMNS) {
+            return;
+        }
+
+        periodList.appendChild(createPeriod());
+        updatePeriods();
+    }
+
+    function removePeriod(card) {
+        if (getCards().length <= MIN_COLUMNS) {
+            alert('At least one comparison column is required.');
+            return;
+        }
+
+        card.remove();
+        updatePeriods();
+    }
+
+    function movePeriod(card, direction) {
+        const cards = getCards();
+        const index = cards.indexOf(card);
+
+        if (direction === 'left' && index > 0) {
+            periodList.insertBefore(card, cards[index - 1]);
+        }
+
+        if (direction === 'right' && index < cards.length - 1) {
+            periodList.insertBefore(cards[index + 1], card);
+        }
+
+        updatePeriods();
+    }
+
+    addButton.addEventListener('click', addPeriod);
+
+    columnInput.addEventListener('change', function () {
+        let target = parseInt(columnInput.value, 10);
+
+        if (!Number.isFinite(target)) {
+            target = 5;
+        }
+
+        target = Math.max(MIN_COLUMNS, Math.min(MAX_COLUMNS, target));
+
+        while (getCards().length < target) {
+            periodList.appendChild(createPeriod());
+        }
+
+        while (getCards().length > target) {
+            const cards = getCards();
+            cards[cards.length - 1].remove();
+        }
+
+        updatePeriods();
+    });
+
+    periodList.addEventListener('click', function (event) {
+        const button = event.target.closest('button');
+
+        if (!button) {
+            return;
+        }
+
+        const card = button.closest('.period-card');
+
+        if (!card) {
+            return;
+        }
+
+        if (button.classList.contains('delete-button')) {
+            removePeriod(card);
+        } else if (button.classList.contains('move-left')) {
+            movePeriod(card, 'left');
+        } else if (button.classList.contains('move-right')) {
+            movePeriod(card, 'right');
+        }
+    });
+
+    form.addEventListener('submit', function () {
+        updatePeriods();
+    });
+
+    updatePeriods();
+})();
+</script>
+
+</body>
+</html>

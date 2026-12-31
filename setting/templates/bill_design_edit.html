@@ -1,0 +1,205 @@
+{% extends 'layouts2/main.html' %}
+
+{% block content %}
+{% include 'bill_design_print.html' %}
+<style>
+.paper{background:#e9e9e9;border-radius:6px;padding:14px;position:sticky;top:80px;max-height:calc(100vh - 100px);overflow-y:auto}
+.paper .bd{margin:0 auto;--bd-zoom:.62}
+.bill-column{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #ddd}
+.bill-column label{flex:1;margin:0}
+.bill-part{display:flex;gap:8px;align-items:flex-start}
+.bill-part input{flex:none}
+</style>
+
+<div class="page-header">
+    <div class="page-title">
+        <h4>{% if copy %}New bill design{% else %}Change {{ layout.name }}{% endif %}</h4>
+        <h6><a href="{% url 'bill_designs' %}">All designs</a></h6>
+    </div>
+</div>
+
+{% if users %}
+<div class="alert alert-warning">Used by: {{ users|join:", " }}. What you save here is on their next bill.</div>
+{% endif %}
+<div class="alert alert-danger" id="design_error" hidden></div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <form id="design_form" autocomplete="off">
+            <div class="card mb-3"><div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="name">Name of this design</label>
+                        <input class="form-control" id="name" data-text="name" value="{{ layout.name }}" maxlength="{{ text_length.name }}">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="title">Title on top of the bill (optional)</label>
+                        <input class="form-control" id="title" data-text="title" value="{{ layout.title }}" maxlength="{{ text_length.title }}" placeholder="TAX INVOICE">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="header">First lines: shop name, address, phone, GST number</label>
+                        <textarea class="form-control" id="header" data-text="header" rows="6" maxlength="800">{{ header_text }}</textarea>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="footer">Last lines</label>
+                        <textarea class="form-control" id="footer" data-text="footer" rows="6" maxlength="800" placeholder="THANK YOU! VISIT AGAIN!">{{ footer_text }}</textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="note">Note above the footer (optional)</label>
+                        <input class="form-control" id="note" data-text="note" value="{{ layout.note }}" maxlength="{{ text_length.note }}" placeholder="No exchange without bill">
+                    </div>
+                </div>
+                <small class="text-muted">The first and last lines are the same for all designs: a change here is on every bill of the shop. The note is only for this design.</small>
+            </div></div>
+
+            <div class="card mb-3"><div class="card-body">
+                <h5>Font and look</h5>
+                <div class="row">
+                    {% for size in sizes %}
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label" for="{{ size.key }}">Size: {{ size.name }}</label>
+                        <input type="range" class="form-range" id="{{ size.key }}" data-choice="{{ size.key }}" min="{{ size.min }}" max="{{ size.max }}" value="{{ size.value }}">
+                    </div>
+                    {% endfor %}
+                    {% for choice in choices %}
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label" for="{{ choice.key }}">{{ choice.name }}</label>
+                        <select class="form-select" id="{{ choice.key }}" data-choice="{{ choice.key }}">
+                            {% for value, name in choice.options %}
+                            <option value="{{ value }}" {% if value == choice.value %}selected{% endif %}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div></div>
+
+            <div class="card mb-3"><div class="card-body">
+                <h5>Columns</h5>
+                <small class="text-muted">Tick what to show. The arrows change the order.</small>
+                <div id="columns">
+                    {% for column in columns %}
+                    <div class="bill-column" data-column="{{ column.key }}">
+                        <input type="checkbox" class="form-check-input" id="column_{{ column.key }}"
+                               {% if column.shown %}checked{% endif %} {% if column.key == 'item' %}disabled{% endif %}>
+                        <label for="column_{{ column.key }}">{{ column.name }}</label>
+                        <button type="button" class="btn btn-sm btn-light move" data-step="-1" aria-label="Move {{ column.name }} up">&#9650;</button>
+                        <button type="button" class="btn btn-sm btn-light move" data-step="1" aria-label="Move {{ column.name }} down">&#9660;</button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div></div>
+
+            <div class="card mb-3"><div class="card-body">
+                <h5>Show on the bill</h5>
+                <div class="row">
+                    {% for part in parts %}
+                    <div class="col-md-6 bill-part">
+                        <input type="checkbox" class="form-check-input" id="part_{{ part.key }}" data-part="{{ part.key }}" {% if part.shown %}checked{% endif %}>
+                        <label for="part_{{ part.key }}">{{ part.name }}</label>
+                    </div>
+                    {% endfor %}
+                </div>
+                <small class="text-muted">The QR code is scanned to add customer points. It is switched on or off for the whole shop on <a href="{% url 'bill_designs' %}">Bill Design</a>.</small>
+            </div></div>
+
+            <div class="card mb-3"><div class="card-body">
+                <h5>Words</h5>
+                <small class="text-muted">Type your own word, for example Rate for Price. Empty means the usual word.</small>
+                <div class="row">
+                    {% for word in words %}
+                    <div class="col-md-4 mb-2">
+                        <label class="form-label" for="word_{{ word.key }}">{{ word.name }}</label>
+                        <input class="form-control" id="word_{{ word.key }}" data-word="{{ word.key }}" value="{{ word.value }}" maxlength="{{ word_length }}">
+                    </div>
+                    {% endfor %}
+                </div>
+            </div></div>
+
+            <div class="mb-4">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <button type="button" class="btn btn-secondary" id="print_design">Print</button>
+                <a href="{% url 'bill_designs' %}" class="btn btn-light">Cancel</a>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-5"><div class="paper" id="preview">{{ preview|safe }}</div></div>
+</div>
+{{ usual_words|json_script:"usual_words" }}
+{% endblock content %}
+
+{% block footer %}
+<script>
+$(function() {
+    const usual_words = JSON.parse(document.getElementById("usual_words").textContent);
+    let latest = 0, waiting;
+
+    function layout() {
+        const sent = {columns: [], hidden: [], words: {}};
+        $("[data-text]").each(function() { sent[this.dataset.text] = this.value; });
+        $("[data-choice]").each(function() { sent[this.dataset.choice] = this.value; });
+        $("[data-word]").each(function() { sent.words[this.dataset.word] = this.value; });
+        $("[data-part]").each(function() { if (!this.checked) sent.hidden.push(this.dataset.part); });
+        $(".bill-column").each(function() {
+            if ($(this).find("input").prop("checked")) sent.columns.push(this.dataset.column);
+        });
+        return sent;
+    }
+
+    function send(url) {
+        return fetch(url, {
+            method: "POST",
+            headers: {"Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}"},
+            body: JSON.stringify(layout()),
+        });
+    }
+
+    async function preview() {
+        const mine = ++latest;
+        const answer = await send("{% url 'preview_bill_design' %}");
+        if (!answer.ok) return;
+        const data = await answer.json();
+        if (mine === latest) $("#preview").html(data.html);  // an older answer may come later
+    }
+
+    function changed() {
+        clearTimeout(waiting);
+        waiting = setTimeout(preview, 200);
+    }
+
+    function show_usual_words() {
+        const words = usual_words[$("#language").val()];
+        $("[data-word]").each(function() { this.placeholder = words[this.dataset.word]; });
+    }
+
+    $("#design_form").on("input change", "input, select, textarea", changed);
+    $("#language").on("change", show_usual_words);
+    show_usual_words();
+
+    $(".move").on("click", function() {
+        const column = $(this).closest(".bill-column");
+        if (this.dataset.step === "1") column.next().after(column); else column.prev().before(column);
+        changed();
+    });
+
+    $("#print_design").on("click", async function() {
+        clearTimeout(waiting);
+        await preview();
+        askPrint($("#preview").html());
+    });
+
+    $("#design_form").on("submit", async function(event) {
+        event.preventDefault();
+        const button = $(this).find("[type=submit]").prop("disabled", true);
+        let error = "Not saved. Please try again.";
+        try {
+            const answer = await send(location.href);
+            if (answer.ok) { location.href = "{% url 'bill_designs' %}"; return; }
+            error = (await answer.json()).error || error;
+        } catch (problem) { console.error(problem); }
+        button.prop("disabled", false);
+        $("#design_error").text(error).prop("hidden", false)[0].scrollIntoView({block: "center"});
+    });
+});
+</script>
+{% endblock footer %}

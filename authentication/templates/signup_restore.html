@@ -1,0 +1,261 @@
+{% extends 'layouts2/setup_steps.html' %}
+{% block title %}Create your account{% endblock %}
+{% block style %}
+  <style>
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
+    .wide { grid-column: 1 / -1; }
+    .fields > label:not(.check) { display: block; }
+    .hint { font-size: 14px; font-weight: 400; color: #5b6b7b; }
+    .check { display: flex; align-items: center; gap: 9px; font-weight: 400; color: #46586b; }
+    .check input { width: 17px; height: 17px; accent-color: #fe9f43; }
+    .other { margin: 26px 0 0; padding-top: 20px; border-top: 1px solid #e6eaed; }
+    .link { padding: 0; border: 0; background: none; color: #092c4c; font-weight: 700; text-decoration: underline; }
+    #restoreCard { display: none; margin-top: 20px; padding: 22px; border-radius: 8px; background: #f5f7fa; }
+    .restore-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .restore-header h2 { font-size: 20px; }
+    .restore-info { font-size: 14px; }
+    @media (max-width: 480px) { .fields { grid-template-columns: 1fr; } }
+  </style>
+{% endblock %}
+{% block content %}
+        <h2>Create your account</h2>
+        <p class="intro">The first 30 days are free. Please keep the internet on.</p>
+
+        {% for text in error %}<div class="alert alert-danger" role="alert">{{ text }}</div>{% endfor %}
+
+        <form action="" method="POST" id="signupForm">
+            {% csrf_token %}
+            <div class="fields">
+                <label class="wide">Full name
+                    <input type="text" name="name" class="form-control" value="{{ request.POST.name }}" autocomplete="name" required autofocus>
+                </label>
+                <label class="wide">Email
+                    <input type="email" name="email" class="form-control" value="{{ request.POST.email }}" autocomplete="email" required>
+                </label>
+                <label class="wide">Username <span class="hint">to sign in every day</span>
+                    <input type="text" name="username" class="form-control" value="{{ request.POST.username }}" autocomplete="username" required>
+                </label>
+                <label>Password
+                    <input type="password" name="password" class="form-control" minlength="6" autocomplete="new-password" required>
+                    <span class="hint">At least 6 characters</span>
+                </label>
+                <label>Password again
+                    <input type="password" name="password2" class="form-control" autocomplete="new-password" required>
+                </label>
+                <label class="check wide"><input type="checkbox" id="showPassword"> Show the password</label>
+                <div class="check wide">
+                    <input type="checkbox" id="agree">
+                    <span><label for="agree" class="fw-normal">I agree to the</label> <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Create account</button>
+        </form>
+
+        <p class="other">Do you have a backup from before? <button type="button" class="link" id="showRestore">Restore it</button></p>
+
+        <div id="restoreCard">
+            <div class="restore-header">
+                <h2>Restore a backup</h2>
+                <button type="button" class="btn-close" id="hideRestore" aria-label="Close"></button>
+            </div>
+            <form id="restoreForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <label class="d-block">Backup file (.sql)
+                    <input type="file" name="backup_file" class="form-control" onchange="showFileInfo(this)" required>
+                </label>
+                <div class="mt-3 restore-info" id="last-backup-info" style="display:none;">
+                    <span id="backup-name"></span><br>
+                    <span id="backup-size"></span><br>
+                    <span id="backup-date"></span>
+                </div>
+                <button class="btn btn-primary" type="submit">Start restore</button>
+            </form>
+            <div id="restore-ui" class="mt-4" style="display:none;">
+                <div class="progress mb-2" style="height:25px;">
+                    <div id="restore-bar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width:0%;">0%</div>
+                </div>
+                <p class="text-center mb-0">⏱️ Elapsed: <span id="restore-timer">0</span> sec</p>
+            </div>
+        </div>
+{% endblock %}
+{% block footer %}
+<script>
+
+let timerInterval;
+let elapsed = 0;
+
+function startTimer(){
+
+    elapsed = 0;
+
+    $("#restore-timer").text(0);
+
+    timerInterval = setInterval(function(){
+
+        elapsed++;
+
+        $("#restore-timer").text(elapsed);
+
+    },1000);
+
+}
+
+function stopTimer(){
+
+    clearInterval(timerInterval);
+
+}
+
+function updateProgress(percent){
+
+    $("#restore-bar")
+        .css("width",percent+"%")
+        .text(percent+"%");
+
+}
+
+function showFileInfo(input){
+
+    const file = input.files[0];
+
+    if(file){
+
+        $("#last-backup-info").show();
+
+        $("#backup-name").text("File : " + file.name);
+
+        $("#backup-size").text("Size : " + (file.size/1024).toFixed(1) + " KB");
+
+        $("#backup-date").text("Modified : " + new Date(file.lastModified).toLocaleString());
+
+    }
+
+}
+
+// The activation can take some seconds, and a second click would send the form again
+$("#signupForm").submit(function(){
+
+    $(this).find("button[type=submit]").prop("disabled", true).text("Please wait...");
+
+});
+
+$("#showPassword").change(function(){
+
+    $("#signupForm [name^=password]").attr("type", this.checked ? "text" : "password");
+
+});
+
+// Show Restore Card
+$("#showRestore").click(function(e){
+
+    e.preventDefault();
+
+    $("#restoreCard").slideDown(300);
+
+    $('html, body').animate({
+        scrollTop: $("#restoreCard").offset().top - 20
+    },300);
+
+});
+
+// Hide Restore Card
+$("#hideRestore").click(function(){
+
+    $("#restoreCard").slideUp(300);
+
+});
+
+// Restore
+$("#restoreForm").submit(function(e){
+
+    e.preventDefault();
+
+    const formData = new FormData(this);
+
+    $("#restore-ui").show();
+
+    updateProgress(10);
+
+    startTimer();
+
+    $.ajax({
+
+        url: "{% url 'restore_backup' %}",
+
+        method: "POST",
+
+        data: formData,
+
+        processData:false,
+
+        contentType:false,
+
+        xhr:function(){
+
+            const xhr = new XMLHttpRequest();
+
+            xhr.addEventListener("loadstart",function(){
+
+                updateProgress(20);
+
+            });
+
+            xhr.addEventListener("progress",function(){
+
+                updateProgress(50);
+
+            });
+
+            xhr.addEventListener("loadend",function(){
+
+                updateProgress(90);
+
+            });
+
+            return xhr;
+
+        },
+
+        success:function(res){
+
+            updateProgress(100);
+
+            stopTimer();
+
+            setTimeout(function(){
+
+                if(res.success){
+
+                    alert("✅ Restore completed in " + elapsed + " sec");
+
+                    window.location.href="/authenticate/";
+
+                }
+                else{
+
+                    alert("❌ Restore failed : " + res.error);
+
+                    updateProgress(0);
+
+                }
+
+            },500);
+
+        },
+
+        error:function(){
+
+            stopTimer();
+
+            updateProgress(0);
+
+            alert("❌ Restore failed. Check server logs.");
+
+        }
+
+    });
+
+});
+
+</script>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends 'layouts2/main.html' %}
+
+{% block content %}
+<style>
+    .stock-page { --card: #fff; --box: #f6f8fb; --line: #e2e6ee; --soft: #6b7487; --strong: #1b2850; --good: #d9f5e5; --good-text: #11693b; --warn: #ffe9c9; --warn-text: #8a4b00; --bad: #fde0dd; --bad-text: #b42318; }
+    html[data-layout-mode=dark_mode] .stock-page { --card: #232850; --box: #2f3568; --line: #434a82; --soft: #b0b9e0; --strong: #fff; --good: #1c5a43; --good-text: #c9f7de; --warn: #6b4716; --warn-text: #ffe3b8; --bad: #74302d; --bad-text: #ffd5d1; }
+
+    .stock-page h4 { margin: 0 0 12px; color: var(--strong); }
+    .stock-page .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; }
+    .stock-page .tabs a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; white-space: nowrap; font-weight: 600; background: var(--card); color: var(--soft); }
+    .stock-page .tabs a:hover { color: var(--strong); }
+    .stock-page .tabs a.active { background: #ff9f43; border-color: #ff9f43; color: #1b1b3a; }
+
+    .stock-page .panel { padding: 16px; margin-bottom: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; color: var(--soft); }
+    .stock-page .panel h5 { margin: 0; color: var(--strong); }
+    .stock-page .panel-top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .stock-page .totals { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-bottom: 12px; }
+    .stock-page .totals b { color: var(--strong); }
+
+    .stock-page .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .stock-page .filters > * { flex: 1 1 160px; }
+    .stock-page .form-control { height: 38px; padding: 6px 10px; }
+    .stock-page select.form-control { appearance: auto; }
+    html[data-layout-mode=dark_mode] .stock-page .form-control { color: #fff; color-scheme: dark; }
+    .stock-page label { margin-bottom: 4px; font-weight: 600; color: var(--strong); }
+
+    .stock-page .table { margin: 0; background: transparent; }
+    html[data-layout-mode] .stock-page .table thead,
+    html[data-layout-mode] .stock-page .table tr,
+    html[data-layout-mode] .stock-page .table tr th,
+    html[data-layout-mode] .stock-page .table tr td { background: transparent; border-color: var(--line); color: var(--soft); vertical-align: middle; }
+    html[data-layout-mode] .stock-page .table thead { background: var(--box); }
+    html[data-layout-mode] .stock-page .table tr th,
+    html[data-layout-mode] .stock-page .table tr td.main { font-weight: 700; color: var(--strong); }
+    .stock-page td.main small { display: block; font-weight: 400; color: var(--soft); white-space: normal; }
+    .stock-page td.main a { color: inherit; }
+    .stock-page td.main a:hover { text-decoration: underline; }
+    .stock-page .num { text-align: right; }
+    .stock-page .mark { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--good); color: var(--good-text); }
+    .stock-page .mark.low { background: var(--warn); color: var(--warn-text); }
+    .stock-page .mark.bad { background: var(--bad); color: var(--bad-text); }
+    .stock-page .note { padding: 10px 14px; margin-bottom: 16px; border-radius: 8px; background: var(--box); color: var(--strong); }
+    .stock-page .empty { padding: 24px; text-align: center; }
+    .stock-page .plain { border: 1px solid var(--line); background: var(--box); color: var(--strong); }
+    .stock-page .plain:hover { border-color: #ff9f43; color: var(--strong); }
+    {% block style %}{% endblock %}
+</style>
+
+<div class="stock-page">
+    <h4>Stock Maintenance</h4>
+    <nav class="tabs" aria-label="Stock Maintenance">
+        <a href="{% url 'stock_maintenance' %}" {% if tab == 'current' %}class="active" aria-current="page"{% endif %}>Current Stock</a>
+        <a href="{% url 'stock_low' %}" {% if tab == 'low' %}class="active" aria-current="page"{% endif %}>Low Stock &amp; Order</a>
+        <a href="{% url 'stock_limits' %}" {% if tab == 'limits' %}class="active" aria-current="page"{% endif %}>Minimum &amp; Maximum</a>
+        <a href="{% url 'stock_history' %}" {% if tab == 'history' %}class="active" aria-current="page"{% endif %}>Stock History</a>
+        <a href="{% url 'stock_not_selling' %}" {% if tab == 'not_selling' %}class="active" aria-current="page"{% endif %}>Not Selling</a>
+    </nav>
+    {% block stock %}{% endblock %}
+</div>
+{% endblock %}
+
+{% block footer %}
+<script>
+    // Shows only the rows that match the choices. The totals follow the rows that are shown
+    (function () {
+        const controls = document.querySelectorAll('.stock-page [data-filter]');
+        if (!controls.length) return;
+        const rows = document.querySelectorAll('.stock-page .stock-row');
+        const money = number => number.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+        function show() {
+            const total = {count: 0, bought: 0, sold: 0, left: 0, value: 0};
+            rows.forEach(row => {
+                const match = [...controls].every(control => {
+                    const wanted = control.value.trim().toLowerCase();
+                    if (!wanted) return true;
+                    const text = (row.dataset[control.dataset.filter] || '').toLowerCase();
+                    if (control.dataset.filter === 'search') return wanted.split(/\s+/).every(word => text.includes(word));
+                    return text.split('|').includes(wanted);
+                });
+                row.classList.toggle('d-none', !match);
+                if (!match) return;
+                total.count++;
+                for (const name of ['bought', 'sold', 'left', 'value']) total[name] += parseFloat(row.dataset[name]) || 0;
+            });
+            document.querySelectorAll('.stock-page [data-total]').forEach(place => {
+                const number = total[place.dataset.total];
+                place.textContent = place.dataset.total === 'value' ? money(number) : number.toLocaleString('en-IN', {maximumFractionDigits: 2});
+            });
+            document.querySelectorAll('.stock-page .no-match').forEach(row => row.classList.toggle('d-none', total.count > 0));
+        }
+
+        controls.forEach(control => control.addEventListener('input', show));
+        show();
+    })();
+</script>
+{% block stock_script %}{% endblock %}
+{% endblock footer %}
