@@ -1,0 +1,112 @@
+{% extends 'layouts2/main.html' %}
+{% load static %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+    <div class="card mt-3">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h4 class="mb-0">About LedgerPro</h4>
+          <div>
+            <a class="btn btn-outline-secondary" href="{% static 'guide/index.html' %}">Documentation</a>
+            <button type="button" class="btn btn-primary ms-1" id="copy_about">Copy details</button>
+          </div>
+        </div>
+        <p class="text-muted">When something does not work, click <b>Copy details</b> and send them to us.</p>
+
+        <h6 class="mt-3">LedgerPro</h6>
+        <table class="table table-sm about-table mb-4"><tbody id="about_program">
+          <tr><th scope="row">Shop</th><td>{{ COMPANY.company_name|default:"-" }}</td></tr>
+          <tr><th scope="row">Program version</th><td>{{ VERSION }}</td></tr>
+          <tr><th scope="row">Newest version</th><td>{{ newest }}</td></tr>
+        </tbody></table>
+
+        <h6>Licence</h6>
+        <table class="table table-sm about-table mb-4"><tbody>
+          <tr><th scope="row">Super Admin email</th><td>{{ owner_email|default:"-" }}</td></tr>
+          {% if licence.email and licence.email != owner_email %}<tr><th scope="row">Licence email</th><td>{{ licence.email }}</td></tr>{% endif %}
+          <tr><th scope="row">Licence</th><td>{{ licence.status }}{% if licence_until %}, until {{ licence_until|date:"d-m-Y" }}{% endif %}</td></tr>
+          <tr><th scope="row">Device ID</th><td>{{ device_id }}</td></tr>
+        </tbody></table>
+
+        {# Both on the other computers. On the main computer only one, from the app or, in a browser, from here #}
+        {% if main_computer %}
+        <div id="main_section">
+          <h6>{% if on_main_computer %}This PC (main computer){% else %}Main computer{% endif %}</h6>
+          <table class="table table-sm about-table mb-4"><tbody>
+            {% for name, value in main_computer %}<tr><th scope="row">{{ name }}</th><td>{{ value }}</td></tr>
+            {% endfor %}
+            {% if not on_main_computer %}<tr><th scope="row">Network address</th><td>{{ main_address }}</td></tr>{% endif %}
+          </tbody></table>
+        </div>
+        {% endif %}
+        <div id="this_section" hidden>
+          <h6 id="this_title">This PC</h6>
+          <table class="table table-sm about-table mb-0"><tbody id="about_computer"></tbody></table>
+        </div>
+        {% if not on_main_computer %}
+        <p class="text-muted mb-0" id="about_missing" hidden>Open this page in the newest LedgerPro app to see the details of this PC.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+<style>
+.about-table th { width: 38%; font-weight: 500; }
+.about-table td { white-space: normal; overflow-wrap: anywhere; user-select: text; }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", async function() {
+    const add = (body, name, value, place = -1) => {
+        if (!value) return;
+        const row = document.getElementById(body).insertRow(place);
+        const head = document.createElement("th");
+        head.scope = "row";
+        head.textContent = name;
+        row.append(head);
+        row.insertCell().textContent = value;
+    };
+
+    document.getElementById("copy_about").addEventListener("click", function() {
+        const lines = [];
+        for (const table of document.querySelectorAll(".about-table")) {
+            if (table.closest("[hidden]")) continue;
+            // The heading too: "Processor" may be there for two computers
+            lines.push(...(lines.length ? [""] : []), `*${table.previousElementSibling.textContent}*`);
+            for (const row of table.rows) lines.push(`${row.cells[0].textContent}: ${row.cells[1].textContent}`);
+        }
+        // navigator.clipboard is missing on the other computers of the shop, because their address is not https
+        const area = document.createElement("textarea");
+        area.value = lines.join("\n");
+        document.body.append(area);
+        area.select();
+        const copied = document.execCommand("copy");
+        area.remove();
+        this.textContent = copied ? "Copied" : "Not copied";
+        setTimeout(() => { this.textContent = "Copy details"; }, 2000);
+    });
+
+    const about = window.electronAPI?.about ? await window.electronAPI.about().catch(() => null) : null;
+    if (!about) {
+        document.getElementById("about_missing")?.removeAttribute("hidden");
+        return;
+    }
+    add("about_program", "App (Setup) version", about.app, 2);  // below the version of the program
+    if (about.isMain) {
+        document.getElementById("main_section")?.setAttribute("hidden", "");  // the app knows more, such as the printer
+        document.getElementById("this_title").textContent = "This PC (main computer)";
+    }
+    document.getElementById("this_section").hidden = false;
+    add("about_computer", "Printer", about.printer || "Not chosen");
+    add("about_computer", "Silent Print", {true: "On", false: "Off"}[about.silent] || "Not switched yet");
+    const names = {
+        name: "Computer name", windows: "Windows", processor: "Processor", memory: "Memory (RAM)",
+        disk: "Disk", screen: "Screen", address: "Network address",
+    };
+    for (const [key, name] of Object.entries(names)) add("about_computer", name, about.computer[key]);
+});
+</script>
+{% endblock %}

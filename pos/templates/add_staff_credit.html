@@ -1,0 +1,179 @@
+{% extends 'layouts2/main.html' %}
+
+{% block content %}
+<style>
+    .credit-form { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; }
+    .credit-form > div { flex: 1 1 140px; min-width: 0; }
+    .credit-form > .wide { flex: 2 1 220px; }
+    .credit-form > .buttons { flex: 0 0 auto; }
+    .credit-form label { display: block; margin-bottom: 4px; line-height: 20px; }
+    .credit-form .form-control, .credit-form .btn, .credit-form .select2-container .select2-selection--single { height: 40px; min-height: 40px; margin: 0; }
+    .credit-form .select2-container { display: block; }
+    .staff-info { margin-top: 24px; padding: 16px 20px; border: 1px solid #dee2e6; border-radius: 6px; }
+    .staff-short { display: flex; flex-wrap: wrap; gap: 8px 40px; margin-bottom: 8px; }
+    .staff-short b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+    .credit-table { margin: 0; font-variant-numeric: tabular-nums; }
+    .credit-table .number { text-align: right; white-space: nowrap; }
+    .credit-table .note { width: 40%; overflow-wrap: anywhere; white-space: normal; }
+    .credit-table tr > :first-child { padding-left: 0; }
+    .credit-table tr > :last-child { padding-right: 0; }
+    .credit-table tfoot th { padding-top: 16px; padding-bottom: 16px; border-top: 2px solid #333; font-weight: 700; }
+    @media (max-width: 575px) {
+        .credit-form > .wide, .credit-form > .buttons { flex-basis: 100%; }
+        .credit-table th, .credit-table td { padding-left: 4px; padding-right: 4px; font-size: 13px; white-space: normal; }
+        .credit-table .note { width: auto; }
+    }
+</style>
+
+<h4 class="page-title mb-4">Staff Credit</h4>
+
+{% if problem %}<div class="alert alert-danger" role="alert">{{ problem }}</div>{% endif %}
+
+<div class="card mb-4">
+    <div class="card-body">
+        {% if is_closed %}
+        <div class="alert alert-warning mb-0">The cash counter of today is closed. No more staff credits can be added today.</div>
+        {% else %}
+        <h5 class="mb-3">Add a credit</h5>
+        <form method="POST" class="credit-form" id="add_credit">
+            {% csrf_token %}
+            <div class="wide">
+                <label for="staff">Staff:</label>
+                <select class="form-control" id="staff" name="staff" required>
+                    <option value="">Select...</option>
+                    {% for one in staff_list %}
+                    <option value="{{ one.id }}" {% if typed.staff == one.id|stringformat:"s" %}selected{% endif %}>{{ one.staff_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="amount">Amount:</label>
+                <input type="text" class="form-control" id="amount" name="amount" inputmode="decimal" autocomplete="off" value="{{ typed.amount }}" required>
+            </div>
+            <div class="wide">
+                <label for="note">Note:</label>
+                <input type="text" class="form-control" id="note" name="note" maxlength="100" value="{{ typed.note }}">
+            </div>
+            <div class="buttons"><button type="submit" class="btn btn-primary">Add</button></div>
+        </form>
+
+        <div class="staff-info" id="staff_info" hidden>
+            <h6 class="mb-3" id="staff_name"></h6>
+            <div class="staff-short">
+                <span>Credit this month<b id="credited"></b></span>
+                <span>Can still be given<b id="eligible"></b></span>
+            </div>
+            <table class="table credit-table">
+                <thead><tr><th>DATE</th><th>TIME</th><th class="note">NOTE</th><th class="number">AMOUNT</th></tr></thead>
+                <tbody id="history"></tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="mb-3">Credits of today ({{ today|date:"d/m/Y" }})</h5>
+        <table class="table credit-table">
+            <thead><tr><th>SL.</th><th>TIME</th><th>STAFF</th><th class="note">NOTE</th><th class="number">AMOUNT</th></tr></thead>
+            <tbody>
+                {% for credit in credits_today %}
+                <tr>
+                    <td>{{ forloop.counter }}.</td>
+                    <td>{{ credit.created_at|date:"h:i A" }}</td>
+                    <td>{{ credit.staff.staff_name }}</td>
+                    <td class="note">{{ credit.notes|default:"" }}</td>
+                    <td class="number">{{ credit.amount|floatformat:2 }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center">No credits today.</td></tr>
+                {% endfor %}
+            </tbody>
+            {% if credits_today %}
+            <tfoot><tr><th colspan="4">TOTAL</th><th class="number">{{ grand_total|floatformat:2 }}</th></tr></tfoot>
+            {% endif %}
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+<script>
+$(function () {
+    document.querySelector("html").setAttribute("data-layout-mode", 'light_mode');
+    document.querySelector("html").setAttribute('data-layout-style', 'modern');
+    document.querySelector("html").setAttribute('data-nav-color', 'light');
+
+    const form = document.getElementById('add_credit');
+    if (!form) return;  // the counter is closed
+    const {staff, amount, note} = form.elements, button = form.querySelector('button');
+    const info = document.getElementById('staff_info');
+    const money = value => value.toFixed(2);
+    let known = null;  // the numbers of the chosen staff
+
+    // What was typed as a note is shown as text, never as HTML
+    function show(data) {
+        known = data;
+        document.getElementById('staff_name').textContent = data.staff_name;
+        document.getElementById('credited').textContent = money(data.credited);
+        const eligible = document.getElementById('eligible');
+        eligible.textContent = money(data.eligible);
+        eligible.className = data.eligible > 0 ? 'text-success' : 'text-danger';
+        const history = document.getElementById('history');
+        history.replaceChildren();
+        data.history.forEach(one => {
+            const row = history.insertRow();
+            [one.date, one.time, one.note, money(one.amount)].forEach(text => { row.insertCell().textContent = text; });
+            row.cells[2].className = 'note';
+            row.cells[3].className = 'number';
+        });
+        if (!data.history.length) {
+            const cell = history.insertRow().insertCell();
+            cell.colSpan = 4;
+            cell.className = 'text-center';
+            cell.textContent = 'No credit this month.';
+        }
+        info.hidden = false;
+    }
+
+    function ask_about(id) {
+        known = null;
+        info.hidden = true;
+        if (!id) return;
+        $.getJSON("{% url 'staff_credit_info_ajax' %}", {staff_id: id}).done(data => { if (staff.value === id) show(data); });
+    }
+
+    $(staff).select2({ dir: 'ltr', width: '100%' })
+        .on('change', () => ask_about(staff.value))
+        .on('select2:select', () => setTimeout(() => amount.focus()));
+    ask_about(staff.value);
+
+    // Numbers, one point, and a minus in front to take something back
+    amount.addEventListener('input', () => {
+        const minus = amount.value.trim().startsWith('-') ? '-' : '';
+        const [whole, ...rest] = amount.value.replace(/[^0-9.]/g, '').split('.');
+        const clean = minus + whole + (rest.length ? '.' + rest.join('') : '');
+        if (clean !== amount.value) amount.value = clean;
+    });
+    amount.addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        if (amount.value) note.focus();
+    });
+
+    // A second click must not add the credit twice. Coming back to the page makes the button work again
+    form.addEventListener('submit', event => {
+        const wanted = parseFloat(amount.value);
+        if (button.disabled) return event.preventDefault();
+        if (known && wanted > 0 && wanted > known.eligible &&
+            !confirm(`${known.staff_name} can still be given ${money(known.eligible)}, but the amount is ${money(wanted)}.\n\nAdd it all the same?`)) {
+            event.preventDefault();
+            return amount.focus();
+        }
+        button.disabled = true;
+    });
+    addEventListener('pageshow', () => { button.disabled = false; });
+});
+</script>
+{% endblock %}

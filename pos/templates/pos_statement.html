@@ -1,0 +1,224 @@
+{% extends 'layouts2/main.html' %}
+
+{% block content %}
+
+<style>
+    .statement td, .statement th { padding: 9px 0; }
+    .statement tr > :last-child, .count tr > :last-child, .count-result tr > :last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .statement .balance > * { border-top: 2px solid #333; border-bottom: 0; font-size: 17px; font-weight: 700; }
+    .statement-more { color: #6c757d; font-size: 13px; }
+    .statement-more td { padding: 5px 0; border: 0; }
+    .count { table-layout: fixed; margin: 0; }
+    .count td, .count tfoot th { padding: 6px 12px; vertical-align: middle; }
+    .count thead th { text-align: center !important; padding: 10px; }
+    .count .note { font-weight: 600; }
+    .count .middle { text-align: center; }
+    .count .qty { width: 80px; height: 38px; margin: 0 auto; text-align: center; }
+    .count tfoot th { padding-top: 12px; padding-bottom: 12px; font-size: 16px; }
+    .count-result { width: 100%; max-width: 420px; margin: 24px auto 0; padding: 14px 20px; border: 1px solid #dee2e6; border-radius: 6px; }
+    .count-result table { width: 100%; }
+    .count-result td { padding: 4px 0; }
+    .count-result th { padding: 10px 0 2px; font-size: 20px; }
+    .finish { max-width: 420px; margin: 20px auto 0; text-align: center; }
+    .finish .btn { width: 100%; margin: 0; padding: 12px; font-size: 16px; }
+</style>
+
+<div class="row">
+
+{% if cash_counter_status != 0 or is_impersonating or request.user.is_superuser or not request.user.pos_statement_restriction %}
+    <div class="col-lg-4" id="left_column">
+        <div class="card mb-4">
+            <div class="card-body">
+
+                <h4 class="page-title mb-3">Statement</h4>
+
+                <table class="table statement mb-3">
+                    <tr><td>DATE</td><td>
+                        {% if is_impersonating or request.user.is_superuser %}
+                        <form method="POST" action="">
+                            {% csrf_token %}
+                            <input type="hidden" name="finish" value="">
+                            <input type="text" onchange="this.form.submit();" class="form-control datepicker ms-auto text-end" style="width: 130px;"
+                                   id="statement_date" name="statement_date" aria-label="Date" value="{{ form_statement_date }}">
+                        </form>
+                        {% else %}{{ form_statement_date }}{% endif %}
+                    </td></tr>
+                    <tr><td>CASHIER</td><td>{{ cashier }}</td></tr>
+                    {% for name, amount in lines %}
+                    <tr><td>{{ name }}</td><td>{{ amount|floatformat:2 }}</td></tr>
+                    {% endfor %}
+                    <tr class="balance"><th>CASH BALANCE</th><th>{{ cash_balance|floatformat:2 }}</th></tr>
+                </table>
+
+                <table class="statement-more w-100 statement">
+                    <tr><td colspan="2" class="text-start">For information. Already counted in Total Sale:</td></tr>
+                    <tr><td>Cancel Bill</td><td>{{ total_cancel_amount|floatformat:2 }}</td></tr>
+                    <tr><td>Cash Return</td><td>{{ total_return_amount|floatformat:2 }}</td></tr>
+                </table>
+
+            </div>
+        </div>
+    </div>
+{% endif %}
+
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-body">
+
+                <div class="row g-4">
+                    <div class="col-sm-6">
+                        <table class="table table-bordered count" id="stand_by">
+                            <thead><tr><th colspan="3">STAND BY</th></tr></thead>
+                            <tbody>
+                            {% for data in cash_counter %}
+                            <tr data-note="{{ data.denomination }}">
+                                <td class="note">{{ data.denomination }}</td>
+                                <td class="middle">{% if cash_counter_status == 0 %}<input class="form-control qty stand_by_qty int_numeric_only" inputmode="numeric" autocomplete="off" aria-label="Stand by, how many of {{ data.denomination }}" value="{{ data.stand_by }}" type="text">{% else %}<span class="qty_text">{{ data.stand_by|default:0 }}</span>{% endif %}</td>
+                                <td class="value"></td>
+                            </tr>
+                            {% endfor %}
+                            </tbody>
+                            <tfoot><tr><th colspan="2">TOTAL</th><th class="total"></th></tr></tfoot>
+                        </table>
+                    </div>
+                    <div class="col-sm-6">
+                        <table class="table table-bordered count" id="cash_taken">
+                            <thead><tr><th colspan="3">CASH TAKEN</th></tr></thead>
+                            <tbody>
+                            {% for data in cash_counter %}
+                            <tr data-note="{{ data.denomination }}">
+                                <td class="note">{{ data.denomination }}</td>
+                                <td class="middle">{% if cash_counter_status == 0 %}<input class="form-control qty cash_taken_qty int_numeric_only" inputmode="numeric" autocomplete="off" aria-label="Cash taken, how many of {{ data.denomination }}" value="{{ data.cash_taken }}" type="text">{% else %}<span class="qty_text">{{ data.cash_taken|default:0 }}</span>{% endif %}</td>
+                                <td class="value"></td>
+                            </tr>
+                            {% endfor %}
+                            </tbody>
+                            <tfoot><tr><th colspan="2">TOTAL</th><th class="total"></th></tr></tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                {% if cash_counter_status != 0 or is_impersonating or request.user.is_superuser or not request.user.pos_statement_restriction %}
+                <div class="count-result" id="finish_tab" data-balance="{{ cash_balance|floatformat:"2u" }}">
+                    <table>
+                        <tr><td>Cash Balance</td><td>{{ cash_balance|floatformat:2 }}</td></tr>
+                        <tr><td>Stand By + Cash Taken</td><td id="counted"></td></tr>
+                        <tr id="difference"><th></th><th></th></tr>
+                    </table>
+                </div>
+                {% endif %}
+
+                <div class="finish">
+                    <div class="alert alert-danger" id="not_saved" role="alert" hidden>The count could not be saved. Please check the network and type it again.</div>
+                    {% if finish_problem %}<div class="alert alert-danger" role="alert">{{ finish_problem }}</div>{% endif %}
+                    {% if cash_counter_status == 0 %}
+                    <form method="POST" id="finish_form">
+                        {% csrf_token %}
+                        <input name="statement_date" type="hidden" value="{{ form_statement_date }}">
+                        <input name="finish" type="hidden" value="1">
+                        <input name="stand_by_total" id="stand_by_total_input" type="hidden" value="">
+                        <input name="cash_taken_total" id="cash_taken_total_input" type="hidden" value="">
+                        <input name="finish_count" type="hidden" value="{{ finish_count }}">
+                        <button type="submit" class="btn btn-primary">Finish Request</button>
+                    </form>
+                    {% else %}
+                    <div class="alert alert-success mb-0">The cash counter of {{ form_statement_date }} is closed.</div>
+                    {% endif %}
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock content %}
+
+{% block footer %}
+
+<script>
+const money = amount => amount.toFixed(2);
+
+function count_table(id) {
+    let sum = 0;
+    document.querySelectorAll(`#${id} tbody tr`).forEach(row => {
+        const field = row.querySelector('.qty, .qty_text');
+        const value = parseFloat(row.dataset.note) * (parseInt(field.value ?? field.textContent) || 0);
+        row.querySelector('.value').textContent = money(value);
+        sum += value;
+    });
+    document.querySelector(`#${id} .total`).textContent = money(sum);
+    return sum;
+}
+
+function cash_counter_total() {
+    const stand_by = count_table('stand_by'), cash_taken = count_table('cash_taken');
+    $('#stand_by_total_input').val(stand_by);
+    $('#cash_taken_total_input').val(cash_taken);
+
+    const result = document.getElementById('finish_tab');  // not there for users who may not see the balance
+    if (!result) return;
+    const difference = Math.round((stand_by + cash_taken - parseFloat(result.dataset.balance)) * 100) / 100;
+    const [name, amount] = document.querySelectorAll('#difference th');
+    document.getElementById('counted').textContent = money(stand_by + cash_taken);
+    name.textContent = difference < 0 ? 'Short' : difference > 0 ? 'Excess' : 'Correct';
+    amount.textContent = money(Math.abs(difference));
+    document.getElementById('difference').className = difference < 0 ? 'text-danger' : difference > 0 ? 'text-primary' : 'text-success';
+}
+
+cash_counter_total();
+
+// One after the other, so that an older count never replaces a newer one
+let saving = null, changed = false;
+
+function save_count() {
+    changed = true;
+    saving = saving || (async () => {
+        let saved = true;
+        while (changed) {
+            changed = false;
+            const values = name => $(name).map((_, el) => el.value).get();
+            saved = await $.post("{% url 'pos_statement_update' %}", {
+                stand_by_qty: values('.stand_by_qty'),
+                cash_taken_qty: values('.cash_taken_qty'),
+                statement_date: '{{ form_statement_date }}',
+                csrfmiddlewaretoken: '{{ csrf_token }}',
+            }).then(() => true, () => false);
+        }
+        document.getElementById('not_saved').hidden = saved;
+        saving = null;
+        return saved;
+    })();
+    return saving;
+}
+
+const boxes = [...document.querySelectorAll('.qty')];
+
+boxes.forEach((box, place) => {
+    box.addEventListener('focus', () => box.select());
+    box.addEventListener('input', () => { cash_counter_total(); save_count(); });
+    box.addEventListener('keydown', event => {
+        const step = {Enter: 1, ArrowDown: 1, ArrowUp: -1}[event.key];
+        if (!step) return;
+        event.preventDefault();
+        (boxes[place + step] || (step > 0 ? document.querySelector('#finish_form button') : box)).focus();
+    });
+});
+
+document.getElementById('finish_form')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.target;
+    if (!confirm('Close the cash counter of {{ form_statement_date }}?\n\nAfter that, no bill of this day can be made, changed or cancelled.')) return;
+    if (saving && !await saving) return;  // the last count must have arrived
+    form.querySelector('button').disabled = true;
+    form.submit();
+});
+addEventListener('pageshow', () => { $('#finish_form button').prop('disabled', false); });
+
+$(function() {
+document.querySelector("html").setAttribute("data-layout-mode", 'light_mode');
+document.querySelector("html").setAttribute('data-layout-style', 'modern');
+document.querySelector("html").setAttribute('data-nav-color', 'light');
+});
+</script>
+{% endblock footer %}

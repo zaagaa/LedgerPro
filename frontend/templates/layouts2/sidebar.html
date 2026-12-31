@@ -1,0 +1,183 @@
+{% load static %}<div class="sidebar" id="sidebar">
+    <div class="sidebar-inner slimscroll">
+        <div id="sidebar-menu" class="sidebar-menu">
+            <ul>
+                {% if MAY.dashboard or MAY.pos %}
+                <li class="submenu-open">
+                    <h6 class="submenu-hdr">Main</h6>
+                    <ul>
+                        {% if MAY.dashboard %}<li><a href="{% url 'dashboard' %}"><i data-feather="grid"></i><span>Dashboard</span></a></li>{% endif %}
+                        {% if MAY.pos %}<li><a href="{% url 'pos' %}"><i data-feather="smartphone"></i><span>Point of Sale</span></a></li>{% endif %}
+
+                    </ul>
+                </li>
+                {% endif %}
+                {% if MAY.in_general %}
+                <li class="submenu-open">
+                    <h6 class="submenu-hdr">General</h6>
+                    <ul>
+                        {% if MAY.tax_code %}<li><a href="{% url 'tax_code' %}"><i data-feather="percent"></i><span>{{ request.session.TAX_CODE_NAME }} Code</span></a></li>{% endif %}
+                        {% if MAY.inventory %}<li><a href="{% url 'inventory' %}"><i data-feather="package"></i><span>Inventory</span></a></li>{% endif %}
+                        {% if MAY.tax_slab_list_create %}<li><a href="{% url 'tax_slab_list_create' %}"><i data-feather="bar-chart-2"></i><span>Tax Slab</span></a></li>{% endif %}
+                        {% if MAY.attribute %}<li><a href="{% url 'attribute' %}"><i data-feather="tag"></i><span>Attribute</span></a></li>{% endif %}
+                    </ul>
+                </li>
+                {% endif %}
+                {% if MAY.in_purchase %}
+                                <li class="submenu-open">
+                    <h6 class="submenu-hdr">Purchases</h6>
+                    <ul>
+                        {% if MAY.purchase %}<li><a href="{% url 'purchase' %}"><i data-feather="shopping-cart"></i><span>Purchases</span></a></li>{% endif %}
+                        {% if MAY.purchase_statement %}<li><a href="{% url 'purchase_statement' %}"><i data-feather="file-text"></i><span>Statement</span></a></li>{% endif %}
+                        {% if MAY.expiry_list %}<li><a href="{% url 'expiry_list' %}"><i data-feather="file-text"></i><span>Expiry List</span></a></li>{% endif %}
+                    </ul>
+                </li>
+                {% endif %}
+                {% if MAY.in_customer or MAY.in_supplier or MAY.in_staff or MAY.in_bank %}
+                <li class="submenu-open">
+                    <h6 class="submenu-hdr">Account</h6>
+                    <ul>
+                        {% if user.is_superuser %}<li><a href="{% url 'company_index' %}"><i data-feather="briefcase"></i><span>Company</span></a></li>{% endif %}
+                        {% if MAY.in_customer %}
+                        <li class="submenu">
+                            <a href="javascript:void(0);"><i data-feather="user"></i><span>Customer</span><span class="menu-arrow"></span></a>
+                            <ul>
+                                {% if MAY.customer %}<li><a href="{% url 'customer' %}">Add & View Customer</a></li>{% endif %}
+                                {% if MAY.customer_point %}<li><a href="{% url 'customer_point' %}">Customer Point</a></li>{% endif %}
+                                {% if MAY.transfer_points %}<li><a href="{% url 'transfer_points' %}">Transfer Point</a></li>{% endif %}
+                                {% if MAY.customer_point_reversal %}<li><a href="{% url 'customer_point_reversal' %}">Reversal Point</a></li>{% endif %}
+                                {% if MAY.manual_point_entry %}<li><a href="{% url 'manual_point_entry' %}">Manual Point Entry</a></li>{% endif %}
+                                {% if MAY.customer_point_info %}<li><a href="{% url 'customer_point_info' %}">Customer Points Info</a></li>{% endif %}
+                                {% if MAY.customer_status %}<li><a href="{% url 'customer_status' %}">Customer Status</a></li>{% endif %}
+                            </ul>
+                        </li>
+                        {% endif %}
+                        {% if MAY.in_supplier %}
+                        <li class="submenu">
+                            <a href="javascript:void(0);"><i data-feather="truck"></i><span>Supplier</span><span class="menu-arrow"></span></a>
+                            <ul>
+                                {% if MAY.supplier %}<li><a href="{% url 'supplier' %}">Create</a></li>{% endif %}
+                                {% if MAY.supplier_account %}<li><a href="{% url 'supplier_account' 'home' %}">Transaction</a></li>{% endif %}
+                                {% if MAY.supplier_current_balance %}<li><a href="{% url 'supplier_current_balance' %}">Current Balance</a></li>{% endif %}
+                                {% if MAY.month_wise_outstanding %}<li><a href="{% url 'month_wise_outstanding' %}">Outstanding Balance</a></li>{% endif %}
+                                {% if MAY.supplier_upcoming_payment %}<li><a href="{% url 'supplier_upcoming_payment' %}">Upcoming Payments</a></li>{% endif %}
+                                {% if MAY.supplier_recent_payment %}<li><a href="{% url 'supplier_recent_payment' %}">Recent Payments</a></li>{% endif %}
+                                {% if MAY.sundry_creditors_chart %}<li><a href="{% url 'sundry_creditors_chart' %}">Sundry Creditors Graph</a></li>{% endif %}
+                            </ul>
+                        </li>
+                        {% endif %}
+                        {% if MAY.in_staff %}
+                        <li class="submenu">
+                            <a href="javascript:void(0);"><i data-feather="users"></i><span>Staff</span><span class="menu-arrow"></span></a>
+                            <ul>
+                                {% if MAY.staff_list %}<li><a href="{% url 'staff_list' %}">Staff List</a></li>{% endif %}
+                                {% if MAY.attendance_entry %}<li><a href="{% url 'attendance_entry' %}">Attendance Entry</a></li>{% endif %}
+                                {% if MAY.attendance_summary %}<li><a href="{% url 'attendance_summary' %}">Salary Summary</a></li>{% endif %}
+                                {% if MAY.staff_credit_summary %}<li><a href="{% url 'staff_credit_summary' %}">Credit</a></li>{% endif %}
+                                {% if MAY.payslip_quartered %}<li><a href="{% url 'payslip_quartered' %}">Payslip</a></li>{% endif %}
+                                {% if MAY.early_comer_incentive %}<li><a href="{% url 'early_comer_incentive' %}">Early Comer Incentive</a></li>{% endif %}
+                                {% if MAY.staff_leave_booking %}<li><a href="{% url 'staff_leave_booking' %}">Staff Leave Booking</a></li>{% endif %}
+                                {% if MAY.epf_esi_staffs %}<li><a href="{% url 'epf_esi_staffs' %}">EPF & ESI Staffs</a></li>{% endif %}
+                                {% if MAY.holiday_list %}<li><a href="{% url 'holiday_list' %}">Holidays</a></li>{% endif %}
+                                {% if MAY.staff_leave_list %}<li><a href="{% url 'staff_leave_list' %}">Leave List</a></li>{% endif %}
+                                {% if MAY.staff_incentive %}<li><a href="{% url 'staff_incentive' %}">Staff Incentive</a></li>{% endif %}
+                                {% if MAY.staff_sales_report %}<li><a href="{% url 'staff_sales_report' %}">Staff Sale Report</a></li>{% endif %}
+                            </ul>
+                        </li>
+                        {% endif %}
+                        {% if MAY.in_bank %}
+                        <li class="submenu">
+                            <a href="javascript:void(0);"><i data-feather="credit-card"></i><span>Bank Account</span><span class="menu-arrow"></span></a>
+                            <ul>
+                                {% if MAY.bank_account %}<li><a href="{% url 'bank_account' %}">Create</a></li>{% endif %}
+                                {% if MAY.bank_statement %}<li><a href="{% url 'bank_statement' %}">Statement</a></li>{% endif %}
+                                {% if MAY.bank_holidays_india %}<li><a href="{% url 'bank_holidays_india' %}">Bank Holiday</a></li>{% endif %}
+                            </ul>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </li>
+                {% endif %}
+
+                {% if MAY.in_expenses %}
+                <li class="submenu-open">
+                    <h6 class="submenu-hdr">Expenses</h6>
+                    <ul>
+                        {% if MAY.expenses %}<li><a href="{% url 'expenses' %}"><i data-feather="dollar-sign"></i><span>Expenses</span></a></li>{% endif %}
+                        {% if MAY.cash_payment %}<li><a href="{% url 'cash_payment' %}"><i data-feather="credit-card"></i><span>Supplier Cash Payment</span></a></li>{% endif %}
+                        {% if MAY.expenses_report %}<li><a href="{% url 'expenses_report' %}"><i data-feather="bar-chart-2"></i><span>Expenses Report</span></a></li>{% endif %}
+                        {% if MAY.bundle_report %}<li><a href="{% url 'bundle_report' %}"><i data-feather="bar-chart-2"></i><span>Bundle Report</span></a></li>{% endif %}
+
+                    </ul>
+                </li>
+                {% endif %}
+                {% if MAY.in_statement %}
+                <li class="submenu-open">
+                    <h6 class="submenu-hdr">Statement</h6>
+                    <ul>
+                        {% if MAY.statement_bill_wise %}<li><a href="{% url 'statement_bill_wise' %}"><i data-feather="list"></i><span>Bill Wise</span></a></li>{% endif %}
+                        {% if MAY.statement_day_wise %}<li><a href="{% url 'statement_day_wise' %}"><i data-feather="calendar"></i><span>Day Wise</span></a></li>{% endif %}
+                        {% if MAY.gstr1_summary %}<li><a href="{% url 'gstr1_summary' %}"><i data-feather="file-text"></i><span>GSTR1 Summary</span></a></li>{% endif %}
+                        {% if MAY.statement_report %}<li><a href="{% url 'statement_report' %}"><i data-feather="bar-chart"></i><span>Sale Report</span></a></li>{% endif %}
+                        {% if MAY.analysis_report %}<li><a href="{% url 'analysis_report' %}"><i data-feather="bar-chart"></i><span>Analysis Report</span></a></li>{% endif %}
+                        {% if MAY.inventory_trend_analysis %}<li><a href="{% url 'inventory_trend_analysis' %}"><i data-feather="activity"></i><span>Trend Analysis</span></a></li>{% endif %}
+                        {% if MAY.inventory_wise_sales %}<li><a href="{% url 'inventory_wise_sales' %}"><i data-feather="package"></i><span>Inventory Wise</span></a></li>{% endif %}
+                        {% if MAY.month_wise_sales %}<li><a href="{% url 'month_wise_sales' %}"><i data-feather="calendar"></i><span>Month Wise</span></a></li>{% endif %}
+                        {% if MAY.year_wise_sales %}<li><a href="{% url 'year_wise_sales' %}"><i data-feather="clock"></i><span>Year Wise</span></a></li>{% endif %}
+                        {% if MAY.daily_sales_chart %}<li><a href="{% url 'daily_sales_chart' %}"><i data-feather="clock"></i><span>Daily Sale Graph</span></a></li>{% endif %}
+                        {% if MAY.compare_sale %}<li><a href="{% url 'compare_sale' %}"><i data-feather="clock"></i><span>Compare Sale</span></a></li>{% endif %}
+                    </ul>
+                </li>
+                {% endif %}
+                {% if MAY.in_tools %}
+                <li class="submenu-open">
+                    <h6 class="submenu-hdr">Tools</h6>
+                    <ul>
+                        {% if MAY.todo %}<li><a href="{% url 'todo' %}"><i data-feather="check-square"></i><span>Todo Task</span></a></li>{% endif %}
+                    </ul>
+                </li>
+                {% endif %}
+                {% if MAY.in_settings %}
+                <li class="submenu-open">
+                    <h6 class="submenu-hdr">Settings</h6>
+                    <ul>
+                        {% if MAY.general_setting %}<li><a href="{% url 'general_setting' %}"><i data-feather="sliders"></i><span>General Setting</span></a></li>{% endif %}
+                        {% if MAY.staff_setting %}<li><a href="{% url 'staff_setting' %}"><i data-feather="sliders"></i><span>Staff Setting</span></a></li>{% endif %}
+                        {% if user.is_superuser %}<li><a href="{% url 'user_setting' %}"><i data-feather="user-check"></i><span>User Setting</span></a></li>{% endif %}
+                        {% if user.is_superuser %}<li><a href="{% url 'position_permission' %}"><i data-feather="shield"></i><span>Position Permission</span></a></li>{% endif %}
+                        {% if MAY.sticker_setting %}<li><a href="{% url 'sticker_setting' %}"><i data-feather="printer"></i><span>Sticker Setting</span></a></li>{% endif %}
+                        {% if MAY.bill_designs %}<li><a href="{% url 'bill_designs' %}"><i data-feather="file-text"></i><span>Bill Design</span></a></li>{% endif %}
+                        {% if MAY.add_pos_template %}<li><a href="{% url 'add_pos_template' %}"><i data-feather="layout"></i><span>Pos Print Template</span></a></li>{% endif %}
+                        {% if MAY.customer_setting %}<li><a href="{% url 'customer_setting' %}"><i data-feather="layout"></i><span>Customer Setting</span></a></li>{% endif %}
+                        {% if user.is_superuser %}<li><a href="{% url 'backup_restore_page' %}"><i data-feather="layout"></i><span>Backup & Restore</span></a></li>{% endif %}
+                    </ul>
+                </li>
+                {% endif %}
+
+                {% if MAY.in_stock %}
+                <li class="submenu-open">
+                    <h6 class="submenu-hdr">Stock Maintenance</h6>
+                    <ul>
+                        {% if MAY.stock_maintenance %}<li><a href="{% url 'stock_maintenance' %}"><i data-feather="package"></i><span>Current Stock</span></a></li>{% endif %}
+                        {% if MAY.stock_low %}<li><a href="{% url 'stock_low' %}"><i data-feather="shopping-cart"></i><span>Low Stock & Order</span></a></li>{% endif %}
+                        {% if MAY.stock_limits %}<li><a href="{% url 'stock_limits' %}"><i data-feather="sliders"></i><span>Minimum & Maximum</span></a></li>{% endif %}
+                        {% if MAY.stock_history %}<li><a href="{% url 'stock_history' %}"><i data-feather="clock"></i><span>Stock History</span></a></li>{% endif %}
+                        {% if MAY.stock_not_selling %}<li><a href="{% url 'stock_not_selling' %}"><i data-feather="trending-down"></i><span>Not Selling</span></a></li>{% endif %}
+                    </ul>
+                </li>
+                {% endif %}
+                <li class="submenu-open">
+                    <h6 class="submenu-hdr">Help</h6>
+                    <ul>
+                        {% if MAY.database_tables_size %}<li><a href="{% url 'database_tables_size' %}"><i data-feather="book-open"></i><span>Database Size</span></a></li>{% endif %}
+                        <li><a href="{% static 'guide/index.html' %}"><i data-feather="book-open"></i><span>Documentation</span></a></li>
+                         {% if user.is_superuser %}<li><a href="{% url 'check_update' %}"><i data-feather="shield"></i><span>Check Update</span>{% if NEW_VERSION %}<span class="badge bg-danger ms-2">New</span>{% endif %}</a></li>{% endif %}
+                        {% if user.is_superuser %}<li><a href="{% url 'activation_status' %}"><i data-feather="shield"></i><span>Subscription</span></a></li>{% endif %}
+                        <li><a href="{% url 'about' %}"><i data-feather="info"></i><span>About</span></a></li>
+                        <li><span>Version <span class="text-muted small">{{ VERSION }}</span></span></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>

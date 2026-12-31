@@ -1,0 +1,52 @@
+{% extends 'stock_base.html' %}
+{% load custom_filters %}
+
+{% block stock %}
+{% if items %}
+<div class="panel">
+    {% include 'stock_filters.html' with with_status=True %}
+    <div class="totals">
+        <span>Items: <b data-total="count"></b></span>
+        <span>Bought: <b data-total="bought"></b></span>
+        <span>Sold: <b data-total="sold"></b></span>
+        <span>Left: <b data-total="left"></b></span>
+        <span>Value: <b data-total="value"></b></span>
+    </div>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Supplier</th>
+                    <th class="num">Bought</th>
+                    <th class="num">Sold</th>
+                    <th class="num">Left</th>
+                    <th class="num">Value</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr class="stock-row" data-name="{{ item.name }}" data-brand="{{ item.brand }}" data-status="{{ item.status }}"
+                    data-supplier="{% for supplier in item.suppliers %}{{ supplier.supplier_name }}|{% endfor %}"
+                    data-search="{{ item.description }} {% for stock in item.stocks %}{{ stock.barcode }} {{ stock.supplier.supplier_name }} {% endfor %}"
+                    data-bought="{{ item.bought|stringformat:'f' }}" data-sold="{{ item.sold|stringformat:'f' }}" data-left="{{ item.left|stringformat:'f' }}" data-value="{{ item.value|stringformat:'f' }}">
+                    <td class="main"><a href="{% url 'stock_item_history' item.id %}">{{ item.name }}{% if item.brand %} – {{ item.brand }}{% endif %}</a><small>{{ item.details|join:", " }}</small></td>
+                    <td>{% for supplier in item.suppliers %}{{ supplier.supplier_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+                    <td class="num">{{ item.bought|floatformat }}</td>
+                    <td class="num">{{ item.sold|floatformat }}</td>
+                    <td class="num main">{{ item.left|floatformat }}</td>
+                    <td class="num">{{ item.value|intcomma_indian }}</td>
+                    <td><span class="mark{% if item.status == 'Low' %} low{% elif item.status != 'In stock' %} bad{% endif %}">{{ item.status }}</span></td>
+                </tr>
+                {% endfor %}
+                <tr class="no-match d-none"><td colspan="7" class="text-center">No item matches.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="mt-3 mb-0">Only purchases ticked for stock maintenance are counted. Value is the buying price of the pieces left, after discount and before tax.</p>
+</div>
+{% else %}
+{% include 'stock_nothing.html' %}
+{% endif %}
+{% endblock %}
