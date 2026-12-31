@@ -1,0 +1,125 @@
+{% extends 'layouts2/main.html' %}
+{% block content %}
+<style>
+    .permission-table { max-height: calc(100vh - 290px); min-height: 320px; overflow: auto; }
+    .permission-table table { margin: 0; border-collapse: separate; border-spacing: 0; }
+    .permission-table th, .permission-table td { padding: 7px 12px; vertical-align: middle; border-bottom: 1px solid #e6eaed; }
+    .permission-table thead th { position: sticky; top: 0; z-index: 2; background: #092c4c; color: #fff; }
+    .permission-table .tick { width: 13%; text-align: center; }
+    .permission-table .group th { background: #f3f6f9; font-weight: 700; }
+    .permission-table .page th { font-weight: 500; padding-left: 28px; }
+    .permission-table .changes th { padding-left: 52px; color: #5b6670; }
+    .permission-table input { width: 19px; height: 19px; cursor: pointer; accent-color: #fe9f43; }
+    .permission-table td.edited { background: #fff1df; }
+    [data-layout-mode="dark_mode"] .permission-table .group th { background: #1d2b3a; }
+    [data-layout-mode="dark_mode"] .permission-table td.edited { background: #4a3920; }
+</style>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h4 class="mb-1">Position Permission</h4>
+        <p class="text-muted mb-0">Tick the pages that each position may open. The Super Admin always opens everything.</p>
+    </div>
+    <input type="search" class="form-control" id="find_page" placeholder="Find a page" aria-label="Find a page" style="width:220px">
+</div>
+<form method="post" id="permission_form">
+    {% csrf_token %}
+    <div class="card mb-3">
+        <div class="permission-table">
+            <table class="table">
+                <thead>
+                    <tr><th scope="col">Page</th>{% for position, name in positions %}<th scope="col" class="tick">{{ name }}</th>{% endfor %}</tr>
+                </thead>
+                {% for group in groups %}
+                <tbody data-group="{{ group.id }}">
+                    <tr class="group">
+                        <th scope="rowgroup">{{ group.title }}</th>
+                        {% for position, name in positions %}
+                        <th class="tick"><input type="checkbox" class="all" data-position="{{ position }}" aria-label="{{ group.title }}: all pages for {{ name }}" title="All pages of {{ group.title }}"></th>
+                        {% endfor %}
+                    </tr>
+                    {% for page in group.pages %}
+                    <tr class="page{% if page.changes %} changes{% endif %}">
+                        <th scope="row">{{ page.label }}</th>
+                        {% for cell in page.cells %}
+                        <td class="tick"><input type="checkbox" class="one" name="page" value="{{ cell.position }}:{{ page.key }}" data-position="{{ cell.position }}" data-key="{{ page.key }}" data-changes="{{ page.changes }}" data-standard="{{ cell.standard|yesno:'1,0' }}" {% if cell.ticked %}checked{% endif %} aria-label="{{ page.label }} for {{ cell.name }}"></td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="submit" class="btn btn-primary" id="save" disabled>Save</button>
+        <button type="button" class="btn btn-outline-secondary" id="standard">Standard ticks</button>
+        <span class="text-muted" id="edited" role="status"></span>
+        <span class="text-muted ms-auto">Only the Super Admin: Company, User Setting, Position Permission, Backup, Update, Subscription.</span>
+    </div>
+</form>
+{% endblock %}
+
+{% block footer %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const form = document.getElementById("permission_form");
+    const ones = [...form.querySelectorAll(".one")];
+    const tick = new Map(ones.map(one => [one.value, one]));
+    let saving = false;
+
+    // Changing something needs the page itself
+    function together(one) {
+        const {position, key, changes} = one.dataset;
+        if (changes && one.checked) tick.get(`${position}:${changes}`).checked = true;
+        if (!changes && !one.checked) ones.forEach(other => { if (other.dataset.changes === key && other.dataset.position === position) other.checked = false; });
+    }
+
+    function show() {
+        for (const all of form.querySelectorAll(".all")) {
+            // "Change ..." is never given by the tick of the whole group
+            const group = [...all.closest("tbody").querySelectorAll(`.one[data-position="${all.dataset.position}"]`)].filter(one => !one.dataset.changes);
+            const on = group.filter(one => one.checked).length;
+            all.checked = on === group.length;
+            all.indeterminate = on > 0 && on < group.length;
+        }
+        const edited = ones.filter(one => one.checked !== one.defaultChecked);
+        ones.forEach(one => one.parentElement.classList.toggle("edited", one.checked !== one.defaultChecked));
+        document.getElementById("save").disabled = !edited.length;
+        document.getElementById("edited").textContent = edited.length ? `${edited.length} not saved yet` : "";
+        return edited.length;
+    }
+
+    form.addEventListener("change", function(event) {
+        const box = event.target;
+        if (box.classList.contains("all")) {
+            for (const one of box.closest("tbody").querySelectorAll(`.one[data-position="${box.dataset.position}"]`)) {
+                if (!one.dataset.changes) { one.checked = box.checked; together(one); }
+            }
+        } else if (box.classList.contains("one")) {
+            together(box);
+        }
+        show();
+    });
+    document.getElementById("standard").addEventListener("click", function() {
+        ones.forEach(one => { one.checked = one.dataset.standard === "1"; });
+        show();
+    });
+    document.getElementById("find_page").addEventListener("input", function() {
+        const wanted = this.value.trim().toLowerCase();
+        for (const body of form.querySelectorAll("tbody")) {
+            const title = body.querySelector(".group th").textContent.toLowerCase().includes(wanted);
+            let found = false;
+            for (const row of body.querySelectorAll(".page")) {
+                const shown = title || row.querySelector("th").textContent.toLowerCase().includes(wanted);
+                row.hidden = !shown;
+                found = found || shown;
+            }
+            body.hidden = !found;
+        }
+    });
+    form.addEventListener("submit", () => { saving = true; });
+    window.addEventListener("beforeunload", event => { if (!saving && show()) event.preventDefault(); });
+    show();
+});
+</script>
+{% endblock %}

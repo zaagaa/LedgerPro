@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started - LedgerPro guide</title>
+<meta name="description" content="From an empty program to your first bill.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<header><div class="wrap">
+<a href="index.html"><img src="assets/ledgerpro-light.svg" alt="LedgerPro guide"></a>
+<nav><a href="https://help.ledger.in.net/">Newest guide on the website</a></nav>
+<a class="button" href="/">←&nbsp;Dashboard</a>
+</div></header>
+<div class="wrap page">
+<aside>
+<label for="search">Search the guide</label>
+<input id="search" type="search" placeholder="For example: cancel a bill" autocomplete="off">
+<ul id="found" hidden></ul>
+<details open><summary>All topics</summary><ul class="menu"><li><a href="start.html" aria-current=page>Getting started</a></li><li><a href="billing.html">Billing</a></li><li><a href="items.html">Items and tax</a></li><li><a href="purchases.html">Purchases</a></li><li><a href="stock.html">Stock</a></li><li><a href="suppliers.html">Suppliers</a></li><li><a href="customers.html">Customers and points</a></li><li><a href="staff.html">Staff</a></li><li><a href="money.html">Expenses and bank</a></li><li><a href="reports.html">Reports</a></li><li><a href="settings.html">Settings</a></li></ul></details>
+</aside>
+<main>
+<h1>Getting started</h1><p class="about">From an empty program to your first bill.</p><ul class="toc"><li><a href="#what-you-need-first">What you need first</a></li><li><a href="#1-add-a-tax-code">1. Add a tax code</a></li><li><a href="#2-add-an-item">2. Add an item</a></li><li><a href="#3-make-the-first-bill">3. Make the first bill</a></li><li><a href="#4-add-your-people">4. Add your people</a></li><li><a href="#the-dashboard">The dashboard</a></li></ul><section id="what-you-need-first"><h2>What you need first</h2>
+<p>Install LedgerPro on the main computer of the shop. The steps are on the <a href="https://ledger.in.net/help/">installation page</a>. After you create your account and add your shop, LedgerPro shows the next steps by itself.</p></section>
+<section id="1-add-a-tax-code"><h2>1. Add a tax code</h2>
+<p>Open <b>General → HSN Code</b> and click <b>Add New</b>. Enter the HSN code and its GST %, for example <b>5407</b> and <b>5</b>. Click <b>Save</b>.</p></section>
+<section id="2-add-an-item"><h2>2. Add an item</h2>
+<p>Open <b>General → Inventory</b> and click <b>Add New</b>. Enter the item name, choose the HSN code and type the price in <b>Default Price</b>. A <b>Short Code</b> such as CS for Cotton Shirt makes billing faster.</p></section>
+<section id="3-make-the-first-bill"><h2>3. Make the first bill</h2>
+<ol><li>Open <b>Point of Sale</b>.</li><li>Type the item name and press <kbd>Enter</kbd>.</li><li>Type <kbd>0</kbd> and press <kbd>Enter</kbd>.</li><li>Type the money you received and press <kbd>Enter</kbd> again.</li></ol>
+<p>The bill is saved and printed. Read <a href="billing.html">Billing</a> for barcodes, discounts and returns.</p></section>
+<section id="4-add-your-people"><h2>4. Add your people</h2>
+<p>Give every person their own login in <b>Settings → User Setting</b>. The position decides which pages they can open. See <a href="settings.html#users">Users and access</a>.</p></section>
+<section id="the-dashboard"><h2>The dashboard</h2>
+<p>The first page shows the sale, payments and expenses of the day, the sale of the month, what you owe to suppliers, how customers paid, who is present, and the next cheques. Choose another shop or date at the top.</p>
+<figure><a href="pictures/dashboard.png"><img src="pictures/dashboard.png" width="1280" height="760" alt="The dashboard with sample data" loading="lazy"></a><figcaption>The dashboard with sample data</figcaption></figure></section><div class="near"><a class="next" href="billing.html">Billing →</a></div>
+</main>
+</div>
+<script src="assets/guide.js"></script>
+</body>
+</html>
