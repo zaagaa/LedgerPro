@@ -1,0 +1,116 @@
+{% extends 'layouts2/main.html' %}
+{% block content %}
+<style>
+.cn-page { max-width: 1200px; }
+.cn-page td { vertical-align: middle; }
+.cn-page td input { min-width: 90px; }
+.cn-sums { max-width: 360px; margin-left: auto; }
+.cn-sums div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; }
+.cn-total { font-size: 22px; font-weight: 700; border-top: 1px solid #ccc; }
+</style>
+<form class="cn-page" id="cn_form" autocomplete="off">
+{% csrf_token %}
+<input type="hidden" name="new_id">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="page-title mb-0">Credit Note for {{ number }}</h4>
+    <a href="{% url 'notes' %}" class="btn btn-outline-secondary">All credit notes</a>
+</div>
+<div class="card"><div class="card-body d-flex flex-wrap justify-content-between gap-3">
+    <div><b>{{ paper.buyer_name }}</b><br>{{ paper.buyer_city }}{% if paper.buyer_tax_number %}<br>GSTIN: {{ paper.buyer_tax_number }}{% endif %}</div>
+    <div>{{ number }} of {{ paper.date|date:"d-m-Y" }}<br>Total ₹{{ total }}</div>
+</div></div>
+<div class="card"><div class="card-body">
+    <div class="d-flex flex-wrap gap-4 mb-3">
+        <label class="d-inline-flex align-items-center gap-2"><input class="form-check-input m-0" type="radio" name="goods" value="1" checked>Goods came back</label>
+        <label class="d-inline-flex align-items-center gap-2"><input class="form-check-input m-0" type="radio" name="goods" value="0">Only the price is less, the customer keeps the goods</label>
+    </div>
+    <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>No</th><th>Item</th><th>HSN</th>{% if has_tax %}<th>GST</th>{% endif %}<th class="text-end">On the invoice</th><th class="text-end">Not returned yet</th><th>Qty</th><th>Take off for each{% if has_tax %} ({% if paper.price_with_tax %}with{% else %}without{% endif %} GST){% endif %}</th></tr></thead>
+        <tbody>{% for line in lines %}<tr>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ line.item.description }}{% if line.unit != '1' %} <small class="text-muted">({{ line.unit }} each)</small>{% endif %}<input type="hidden" name="item[]" value="{{ line.id }}"></td>
+            <td>{{ line.item.tax_code }}</td>{% if has_tax %}<td>{{ line.rate }}%</td>{% endif %}
+            <td class="text-end">{{ line.sold }}</td><td class="text-end">{{ line.left_text }}</td>
+            <td><input class="form-control form-control-sm" name="qty[]" inputmode="decimal" aria-label="Quantity"></td>
+            <td><input class="form-control form-control-sm" name="price[]" inputmode="decimal" value="{{ line.price }}" data-price="{{ line.price }}" aria-label="Amount for each"></td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="row g-3 mt-2">
+        <div class="col-md-6">
+            <label class="form-label" for="cn_note">Reason, printed on the note</label>
+            <textarea class="form-control" id="cn_note" name="note" rows="3" maxlength="500"></textarea>
+            {% if has_tax %}<div class="form-text">The GST can be lowered with a credit note until 30 November after the end of the financial year of the invoice.</div>{% endif %}
+        </div>
+        <div class="col-md-6"><div class="cn-sums">
+            {% if has_tax %}<div><span>Taxable amount</span><span data-sum="taxable">0.00</span></div>
+            <div><span>GST</span><span data-sum="tax">0.00</span></div>{% endif %}
+            <div><span>Round off</span><span data-sum="round_off">0.00</span></div>
+            <div class="cn-total"><span>Total</span><span>₹<span data-sum="total">0.00</span></span></div>
+            {% for name, text in pays %}<div><span>{{ text }} paid back</span><input class="form-control form-control-sm text-end" style="width: 120px" name="{{ name }}" inputmode="decimal" aria-label="{{ text }}"></div>{% endfor %}
+            <div><b>Taken off the balance</b><b id="cn_rest">0.00</b></div>
+        </div></div>
+    </div>
+    <div class="text-danger text-end mt-2" id="cn_error" role="alert"></div>
+    <div class="text-end mt-2"><button class="btn btn-primary" id="cn_save">Save Credit Note</button></div>
+</div></div>
+</form>
+{% endblock %}
+
+{% block footer %}
+<script>
+(function () {
+    const form = document.getElementById("cn_form"), error = document.getElementById("cn_error"), save = document.getElementById("cn_save");
+    const address = "{% url 'note_save' paper.id %}";
+    let timer, turn = 0, total = 0;
+    // crypto.randomUUID is missing when the program is opened from another computer without https
+    form.elements.new_id.value = "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+
+    const send = async more => {
+        const data = new FormData(form);
+        for (const name in more) data.set(name, more[name]);
+        return (await fetch(address, { method: "POST", body: data })).json();
+    };
+    function rest() {
+        const paid = ["cash", "card", "upi"].reduce((sum, name) => sum + (Number(form.elements[name].value) || 0), 0);
+        document.getElementById("cn_rest").textContent = (total - paid).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    async function count() {
+        const mine = ++turn, typed = [...form.querySelectorAll("[name='qty[]']")].some(one => one.value.trim());
+        let sums = { taxable: "0.00", tax: "0.00", round_off: "0.00", total: "0.00" }, text = "";
+        if (typed) {
+            try { sums = await send({ only_sums: "1" }); } catch { sums = { error: "No answer. Please check the connection." }; }
+            if (mine !== turn) return;
+            if (sums.error) { text = sums.error; sums = { taxable: "0.00", tax: "0.00", round_off: "0.00", total: "0.00" }; }
+        }
+        error.textContent = text;
+        form.querySelectorAll("[data-sum]").forEach(one => { one.textContent = sums[one.dataset.sum]; });
+        total = Number(sums.total.replaceAll(",", ""));
+        rest();
+    }
+    form.addEventListener("input", event => {
+        if (event.target.name === "goods") {
+            // Goods come back at their price. Otherwise it is typed how much less each costs
+            form.querySelectorAll("[data-price]").forEach(one => { one.value = event.target.value === "1" ? one.dataset.price : ""; });
+        }
+        rest();
+        clearTimeout(timer);
+        timer = setTimeout(count, 250);
+    });
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        save.disabled = true;
+        let answer;
+        try { answer = await send({}); } catch { answer = { error: "No answer. Please check the connection and try again." }; }
+        if (answer.print) { location.href = answer.print; return; }
+        error.textContent = answer.error;
+        save.disabled = false;
+    });
+    form.addEventListener("keydown", event => {
+        if (event.key !== "Enter" || event.target.tagName !== "INPUT") return;
+        event.preventDefault();  // Enter goes to the next field, as on an invoice
+        const fields = [...form.querySelectorAll("input:not([type=hidden]), textarea, #cn_save")];
+        fields[fields.indexOf(event.target) + 1]?.focus();
+    });
+})();
+</script>
+{% endblock footer %}

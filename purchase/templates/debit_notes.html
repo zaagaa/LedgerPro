@@ -1,0 +1,44 @@
+{% extends 'layouts2/main.html' %}
+{% block content %}
+<style>
+.dn-page { max-width: 1300px; }
+.dn-page td { vertical-align: middle; }
+</style>
+<div class="dn-page">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="page-title mb-0">Debit Notes</h4>
+    <a href="{% url 'debit_note_add' %}" class="btn btn-primary">+ New Debit Note</a>
+</div>
+<div class="card"><div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between gap-3 mb-3">
+        <div class="btn-group" role="group">
+            <a href="?show=pending" class="btn {% if show == 'pending' %}btn-primary{% else %}btn-outline-primary{% endif %}">Pending ({{ pending }})</a>
+            <a href="?show=all" class="btn {% if show == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}">All</a>
+        </div>
+        <form class="input-group" style="max-width: 440px">
+            <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Number, supplier, transport or LR number" aria-label="Search">
+            <button class="btn btn-outline-secondary">Search</button>
+        </form>
+    </div>
+    <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>Number</th><th>Date</th><th>Supplier</th><th>Transport</th><th class="text-end">Total</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for note in page %}<tr>
+            <td><a href="{% url 'debit_note' note.id %}"><b>{{ note.full_number }}</b></a></td>
+            <td>{{ note.date|date:"d-m-Y" }}</td>
+            <td>{{ note.supplier.supplier_name }}</td>
+            <td>{{ note.transport }}{% if note.lr_number %}<br><small class="text-muted">LR {{ note.lr_number }}</small>{% endif %}</td>
+            <td class="text-end"><b>₹{{ note.total }}</b></td>
+            <td><span class="badge bg-{{ note.status.1 }}">{{ note.status.0 }}</span>{% if note.completed_on %}<br><small class="text-muted">{{ note.completed_on|date:"d-m-Y" }}</small>{% elif note.received_on and not note.cancelled_on %}<br><small class="text-muted">{% if note.no_credit %}no credit note{% elif note.credit_number %}their credit note {{ note.credit_number }}{% else %}credit note is missing{% endif %}</small>{% endif %}</td>
+        </tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">{% if q %}Nothing found.{% elif show == 'pending' %}Nothing is pending.{% else %}No debit note yet.{% endif %}</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+    <p class="text-muted mt-3 mb-0">A debit note stays in Pending until the supplier has received the goods and their credit note has the same amount.</p>
+    {% if page.has_other_pages %}<nav class="d-flex justify-content-between mt-3" aria-label="Pages">
+        {% if page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?show={{ show }}&q={{ q|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% else %}<span></span>{% endif %}
+        <span class="text-muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?show={{ show }}&q={{ q|urlencode }}&page={{ page.next_page_number }}">Next</a>{% else %}<span></span>{% endif %}
+    </nav>{% endif %}
+</div></div>
+</div>
+{% endblock %}

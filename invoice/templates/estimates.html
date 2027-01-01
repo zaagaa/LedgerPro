@@ -1,0 +1,51 @@
+{% extends 'layouts2/main.html' %}
+{% block content %}
+<style>
+.es-page { max-width: 1300px; }
+.es-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.es-page td { vertical-align: middle; }
+</style>
+<div class="es-page">
+<div class="es-row mb-3">
+    <h4 class="page-title mb-0">Quotation</h4>
+    <a href="{% url 'estimate_add' %}" class="btn btn-primary">+ New</a>
+</div>
+<div class="card"><div class="card-body">
+    <form class="input-group mb-3" style="max-width: 460px">
+        <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Number, customer, mobile or GST number" aria-label="Search">
+        <button class="btn btn-outline-secondary">Search</button>
+    </form>
+    <div class="table-responsive">
+    <table class="table mb-0">
+        <thead><tr><th>Number</th><th>Date</th><th>Customer</th><th>Until</th><th class="text-end">Total</th><th></th></tr></thead>
+        <tbody>
+        {% for estimate in page %}
+            <tr>
+                <td><a href="{% url 'estimate_edit' estimate.id %}"><b>{{ estimate.full_number }}</b></a><br><small class="text-muted">{{ estimate.title }}</small>{% if estimate.moves_stock %} <span class="badge bg-warning">Goods are out</span>{% endif %}{% if estimate.became %} <span class="badge bg-success">{{ estimate.became }}</span>{% endif %}</td>
+                <td>{{ estimate.date|date:"d-m-Y" }}</td>
+                <td>{{ estimate.buyer_name }}<br><small class="text-muted">{{ estimate.buyer_tax_number|default:estimate.buyer_mobile }}</small></td>
+                <td>{{ estimate.valid_until|date:"d-m-Y" }}{% if estimate.valid_until and estimate.valid_until < today and not estimate.became %} <span class="badge bg-secondary">Over</span>{% endif %}</td>
+                <td class="text-end"><b>₹{{ estimate.total }}</b></td>
+                <td class="text-end text-nowrap">
+                    <a href="{% url 'estimate_print' estimate.id %}" class="btn btn-sm btn-primary">Print</a>
+                    {% if MAY.invoice_add and not estimate.became %}<a href="{% url 'invoice_convert' estimate.id %}" class="btn btn-sm btn-success">Convert to Invoice</a>{% endif %}
+                    {% if not estimate.fixed %}<a href="{% url 'estimate_edit' estimate.id %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                    <form method="post" action="{% url 'estimate_delete' estimate.id %}" class="d-inline" onsubmit="return confirm('Delete {{ estimate.full_number }}? This cannot be undone.')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button></form>{% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">{% if q %}Nothing found.{% else %}No quotation yet. Click <b>+ New</b> to make the first one.{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% if page.has_other_pages %}
+    <nav class="es-row mt-3" aria-label="Pages">
+        {% if page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?q={{ q|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% else %}<span></span>{% endif %}
+        <span class="text-muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?q={{ q|urlencode }}&page={{ page.next_page_number }}">Next</a>{% else %}<span></span>{% endif %}
+    </nav>
+    {% endif %}
+</div></div>
+</div>
+{% endblock %}

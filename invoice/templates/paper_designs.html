@@ -1,0 +1,59 @@
+{% extends 'layouts2/main.html' %}
+{% block content %}
+<style>
+.pd-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.pd-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 22px; }
+.pd-card { padding: 12px; border: 2px solid #dde2ea; border-radius: 10px; background: #fff; }
+.pd-card.chosen { border-color: #28c76f; }
+/* A whole A4 page, made small: 794 dots wide at full size */
+.pd-page { position: relative; overflow: hidden; border: 1px solid #dde2ea; background: #fff; }
+.pd-page iframe { width: 794px; height: 1123px; border: 0; transform: scale(var(--pd, .33)); transform-origin: 0 0; pointer-events: none; }
+.pd-page button { position: absolute; inset: 0; width: 100%; border: 0; background: none; cursor: zoom-in; }
+</style>
+<div class="pd-row mb-3">
+    <h4 class="page-title mb-0">Invoice Design</h4>
+    <a href="{% url 'estimate_settings' %}" class="btn btn-outline-secondary">Back to Invoice Settings</a>
+</div>
+<p class="text-muted">The chosen design is on every invoice and quotation. For one print only, choose another one above the paper. Click on a page to see it large.</p>
+<div class="pd-list">
+    {% for key, name, page in pages %}
+    <div class="pd-card {% if key == chosen %}chosen{% endif %}">
+        <div class="pd-page">
+            <iframe srcdoc="{{ page|force_escape }}" title="{{ name }}" tabindex="-1"></iframe>
+            <button type="button" data-large aria-label="Show {{ name }} large"></button>
+        </div>
+        <div class="pd-row mt-2">
+            <b>{{ name }}</b>
+            {% if key == chosen %}<span class="badge bg-success">In use</span>
+            {% else %}<form method="post">{% csrf_token %}<button name="design" value="{{ key }}" class="btn btn-sm btn-primary">Use this</button></form>{% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+<dialog id="pd_large" class="border-0 rounded p-0" style="width: min(830px, 96vw); height: 94vh">
+    <div class="d-flex flex-column h-100">
+        <div class="text-end p-2"><button type="button" class="btn btn-sm btn-primary" id="pd_close">Close</button></div>
+        <iframe class="flex-grow-1 border-0" title="The design, large"></iframe>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block footer %}
+<script>
+(function () {
+    const large = document.getElementById("pd_large");
+    document.querySelectorAll("[data-large]").forEach(button => button.addEventListener("click", () => {
+        // On a page of its own it can be scrolled
+        large.querySelector("iframe").srcdoc = button.previousElementSibling.srcdoc.replace("overflow: hidden", "overflow: auto");
+        large.showModal();
+    }));
+    document.getElementById("pd_close").addEventListener("click", () => large.close());
+    const fit = () => document.querySelectorAll(".pd-page").forEach(page => {
+        page.style.setProperty("--pd", page.clientWidth / 794);
+        page.style.height = page.clientWidth * 1123 / 794 + "px";
+    });
+    addEventListener("resize", fit);
+    fit();
+})();
+</script>
+{% endblock footer %}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoices and quotations - LedgerPro guide</title>
+<meta name="description" content="A4 papers for business customers: invoice, quotation, order, challan and credit note.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<header><div class="wrap">
+<a href="index.html"><img src="assets/ledgerpro-light.svg" alt="LedgerPro guide"></a>
+<nav><a href="https://help.ledger.in.net/">Newest guide on the website</a></nav>
+<a class="button" href="/">←&nbsp;Dashboard</a>
+</div></header>
+<div class="wrap page">
+<aside>
+<label for="search">Search the guide</label>
+<input id="search" type="search" placeholder="For example: cancel a bill" autocomplete="off">
+<ul id="found" hidden></ul>
+<details open><summary>All topics</summary><ul class="menu"><li><a href="start.html">Getting started</a></li><li><a href="billing.html">Billing</a></li><li><a href="invoices.html" aria-current=page>Invoices and quotations</a></li><li><a href="items.html">Items and tax</a></li><li><a href="purchases.html">Purchases</a></li><li><a href="stock.html">Stock</a></li><li><a href="suppliers.html">Suppliers</a></li><li><a href="customers.html">Customers and points</a></li><li><a href="staff.html">Staff</a></li><li><a href="money.html">Expenses and bank</a></li><li><a href="reports.html">Reports</a></li><li><a href="settings.html">Settings</a></li></ul></details>
+</aside>
+<main>
+<h1>Invoices and quotations</h1><p class="about">A4 papers for business customers: invoice, quotation, order, challan and credit note.</p><p class="who"><b>Who can use this:</b> Super Admin and Administrator. Others when the Super Admin allows it in Position Permission.</p><ul class="toc"><li><a href="#set-it-up-once">Set it up once</a></li><li><a href="#make-a-quotation">Make a quotation</a></li><li><a href="#make-an-invoice">Make an invoice</a></li><li><a href="#discount-packing-and-round-off">Discount, packing and round off</a></li><li><a href="#print-or-save-as-pdf">Print or save as PDF</a></li><li><a href="#credit-note">Credit note</a></li></ul><section id="set-it-up-once"><h2>Set it up once</h2>
+<p>Open <b>Invoice → Invoice Settings</b> and click <b>Save</b> when you are done:</p>
+<ul><li>Choose <b>Without GST (wholesale)</b> or <b>With GST (retail)</b>. That is how you type the prices.</li>
+<li>Type the bank details, and the terms of an invoice and of a quotation.</li>
+<li>Add the logo, the signature and the QR code for payment. Tick the papers that have the QR code and the bank details.</li>
+<li>Choose one of 10 designs and the order of the columns.</li></ul></section>
+<section id="make-a-quotation"><h2>Make a quotation</h2>
+<ol><li>Open <b>Invoice → Quotation</b> and click <b>+ New</b>.</li><li>Choose the title: estimate, quotation, proforma invoice, sales order or delivery challan.</li><li>Type the customer's name, mobile or GST number. Choose the customer from the list, or fill in a new one.</li><li>Scan a barcode or type the name of an item. For a new item, click <b>+ Add line</b>; it needs an HSN code and is added to Inventory when you save.</li><li>Click <b>Preview</b> to see the paper, then <b>Save</b>.</li></ol>
+<p>A quotation changes no stock and no report. Only the goods of a <b>delivery challan</b> leave the stock when it is saved, if their barcode was scanned.</p></section>
+<section id="make-an-invoice"><h2>Make an invoice</h2>
+<p>Open <b>Invoice → Invoice</b>. Or open a quotation and click <b>Convert to Invoice</b>, so that nothing has to be typed again. Type what the customer paid by cash, card or UPI. The rest is credit.</p>
+<p>Only items with a scanned barcode leave the stock. Invoices have their own numbers, INV-1, INV-2 and so on, and are in the sales reports and in GSTR1 Summary.</p>
+<p class="note">A saved invoice cannot be changed. On the same day, before the cash counter is closed, it can be cancelled in <b>All invoices</b>. Later, make a credit note.</p></section>
+<section id="discount-packing-and-round-off"><h2>Discount, packing and round off</h2>
+<p>In the discount of an item, <b>10</b> takes Rs 10 off each piece and <b>10%</b> takes off 10 percent. The box below the discount is for packing or transport. The pencil changes its name. The round off is suggested; type <b>0</b> for none.</p></section>
+<section id="print-or-save-as-pdf"><h2>Print or save as PDF</h2>
+<p>Click <b>Print</b> or <b>Download PDF</b> above the paper. In the online program, click <b>Print</b> and choose <b>Save as PDF</b>. Another design can be chosen there for this one print.</p></section>
+<section id="credit-note"><h2>Credit note</h2>
+<p>When a customer brings goods back or gets a lower price, open <b>All invoices</b> and click <b>Credit Note</b> beside the invoice. Choose if the goods came back or if only the price is less, type the quantity or amount, and click <b>Save Credit Note</b>. It changes the stock, the credit and GSTR-1.</p></section><div class="near"><a href="billing.html">← Billing</a><a class="next" href="items.html">Items and tax →</a></div>
+</main>
+</div>
+<script src="assets/guide.js"></script>
+</body>
+</html>

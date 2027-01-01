@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expenses and bank - LedgerPro guide</title>
+<meta name="description" content="Small costs, parcels and bank statements.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<header><div class="wrap">
+<a href="index.html"><img src="assets/ledgerpro-light.svg" alt="LedgerPro guide"></a>
+<nav><a href="https://help.ledger.in.net/">Newest guide on the website</a></nav>
+<a class="button" href="/">←&nbsp;Dashboard</a>
+</div></header>
+<div class="wrap page">
+<aside>
+<label for="search">Search the guide</label>
+<input id="search" type="search" placeholder="For example: cancel a bill" autocomplete="off">
+<ul id="found" hidden></ul>
+<details open><summary>All topics</summary><ul class="menu"><li><a href="start.html">Getting started</a></li><li><a href="billing.html">Billing</a></li><li><a href="invoices.html">Invoices and quotations</a></li><li><a href="items.html">Items and tax</a></li><li><a href="purchases.html">Purchases</a></li><li><a href="stock.html">Stock</a></li><li><a href="suppliers.html">Suppliers</a></li><li><a href="customers.html">Customers and points</a></li><li><a href="staff.html">Staff</a></li><li><a href="money.html" aria-current=page>Expenses and bank</a></li><li><a href="reports.html">Reports</a></li><li><a href="settings.html">Settings</a></li></ul></details>
+</aside>
+<main>
+<h1>Expenses and bank</h1><p class="about">Small costs, parcels and bank statements.</p><p class="who"><b>Who can use this:</b> Super Admin and Administrator. Only the Super Admin can change an expense or open the bank pages.</p><ul class="toc"><li><a href="#expenses">Expenses</a></li><li><a href="#reports">Reports</a></li><li><a href="#bank-accounts">Bank accounts</a></li><li><a href="#bank-holiday">Bank Holiday</a></li></ul><section id="expenses"><h2>Expenses</h2>
+<p>Expenses are entered at the billing counter, in <b>Finance → Expenses</b>. In the main menu, <b>Expenses → Expenses</b> lists them for the dates and the shop you choose. The Super Admin can click one to correct or delete it.</p>
+<figure><a href="pictures/expenses.png"><img src="pictures/expenses.png" width="1280" height="760" alt="Expenses of a day" loading="lazy"></a><figcaption>Expenses of a day</figcaption></figure></section>
+<section id="reports"><h2>Reports</h2>
+<div class="scroll"><table><tr><th>Page</th><th>What it shows</th></tr>
+<tr><td>Supplier Cash Payment</td><td>Cash paid to suppliers</td></tr>
+<tr><td>Expenses Report</td><td>Expenses between two dates, with a search and a print button</td></tr>
+<tr><td>Bundle Report</td><td>Parcels that arrived at all counters, with <b>All history</b> for one supplier</td></tr></table></div></section>
+<section id="bank-accounts"><h2>Bank accounts</h2>
+<p>Add your accounts in <b>Account → Bank Account → Create</b>. Then open <b>Account → Bank Account → Statement</b>, choose the account and upload the statement file you downloaded from the bank. Lines that are already saved are skipped, so you can upload the same month again. Uploading works for <b>Bank of India</b>, <b>ICICI Bank</b> and <b>State Bank of India</b>.</p>
+<figure><a href="pictures/bank.png"><img src="pictures/bank.png" width="1280" height="760" alt="A bank statement in LedgerPro" loading="lazy"></a><figcaption>A bank statement in LedgerPro</figcaption></figure>
+<p>LedgerPro compares the lines with your cheques and NEFT payments to suppliers. Payments it could not find are listed as unverified.</p></section>
+<section id="bank-holiday"><h2>Bank Holiday</h2>
+<p>Shows the Sundays and the second and fourth Saturdays of a year, when banks are closed. Festival holidays are not in this list.</p></section><div class="near"><a href="staff.html">← Staff</a><a class="next" href="reports.html">Reports →</a></div>
+</main>
+</div>
+<script src="assets/guide.js"></script>
+</body>
+</html>

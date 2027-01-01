@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff - LedgerPro guide</title>
+<meta name="description" content="Attendance, leave, advances and salary.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<header><div class="wrap">
+<a href="index.html"><img src="assets/ledgerpro-light.svg" alt="LedgerPro guide"></a>
+<nav><a href="https://help.ledger.in.net/">Newest guide on the website</a></nav>
+<a class="button" href="/">←&nbsp;Dashboard</a>
+</div></header>
+<div class="wrap page">
+<aside>
+<label for="search">Search the guide</label>
+<input id="search" type="search" placeholder="For example: cancel a bill" autocomplete="off">
+<ul id="found" hidden></ul>
+<details open><summary>All topics</summary><ul class="menu"><li><a href="start.html">Getting started</a></li><li><a href="billing.html">Billing</a></li><li><a href="invoices.html">Invoices and quotations</a></li><li><a href="items.html">Items and tax</a></li><li><a href="purchases.html">Purchases</a></li><li><a href="stock.html">Stock</a></li><li><a href="suppliers.html">Suppliers</a></li><li><a href="customers.html">Customers and points</a></li><li><a href="staff.html" aria-current=page>Staff</a></li><li><a href="money.html">Expenses and bank</a></li><li><a href="reports.html">Reports</a></li><li><a href="settings.html">Settings</a></li></ul></details>
+</aside>
+<main>
+<h1>Staff</h1><p class="about">Attendance, leave, advances and salary.</p><p class="who"><b>Who can use this:</b> Super Admin and Administrator. The Administrator can look at Salary Summary; the other salary pages are only for the Super Admin.</p><ul class="toc"><li><a href="#staff-list">Staff list</a></li><li><a href="#attendance">Attendance</a></li><li><a href="#leave">Leave</a></li><li><a href="#advance">Advance</a></li><li><a href="#salary">Salary</a></li><li><a href="#incentives">Incentives</a></li><li><a href="#epf-and-esi">EPF and ESI</a></li></ul><section id="staff-list"><h2>Staff list</h2>
+<p>Open <b>Account → Staff → Staff List</b> and click <b>Add Staff</b>. The <b>Incentive/Biometric Code</b> is the person's number in the attendance device and the code typed while billing. Use a number of 3 to 5 digits.</p>
+<figure><a href="pictures/staff.png"><img src="pictures/staff.png" width="1280" height="760" alt="The staff list" loading="lazy"></a><figcaption>The staff list</figcaption></figure>
+<p>When someone leaves, click <b>Discontinue</b>, not Delete, so the old records stay. If they come back, use <b>Rejoin Staff</b>.</p></section>
+<section id="attendance"><h2>Attendance</h2>
+<p>Open <b>Account → Staff → Attendance Entry</b>, choose the date and enter the in and out time of each person, or click <b>ABSENT</b>. With a ZKTeco fingerprint device, click <b>Sync Attendance</b> to bring in the times of today or yesterday.</p>
+<figure><a href="pictures/attendance.png"><img src="pictures/attendance.png" width="1280" height="760" alt="In and out times of a day" loading="lazy"></a><figcaption>In and out times of a day</figcaption></figure></section>
+<section id="leave"><h2>Leave</h2>
+<p>Book leave in <b>Staff Leave Booking</b>: date, person, and full day, morning or afternoon. LedgerPro stops a booking when too many people are away on that day or the person has used the leave of the month. The limits are in <b>Settings → Staff Setting</b>.</p>
+<figure><a href="pictures/leave-booking.png"><img src="pictures/leave-booking.png" width="1280" height="760" alt="Book a leave" loading="lazy"></a><figcaption>Book a leave</figcaption></figure>
+<p><b>Leave List</b> shows who was away on each day and if the leave was booked. <b>Holidays</b> keeps the holidays of the shop.</p></section>
+<section id="advance"><h2>Advance</h2>
+<p>Enter an advance in <b>Staff Credit</b> in the billing menu. The page shows how much the person has already taken this month and how much can still be given. It asks when you give more than that.</p></section>
+<section id="salary"><h2>Salary</h2>
+<p><b>Salary Summary</b> shows one person's month: attendance, advances and the salary to pay.</p>
+<figure><a href="pictures/salary.png"><img src="pictures/salary.png" width="1280" height="760" alt="The month of one person" loading="lazy"></a><figcaption>The month of one person</figcaption></figure>
+<ul><li>Pay for one day = monthly salary ÷ (days of the month − monthly holidays).</li>
+<li>In after 10:00 AM or out before 8:00 PM counts as half a day.</li>
+<li>A day without both times is not paid.</li>
+<li>Advances are taken off.</li></ul>
+<p><b>Payslip</b> shows and prints the payslips of all staff, four on an A4 page. The net pay is rounded up to the next ₹10.</p></section>
+<section id="incentives"><h2>Incentives</h2>
+<div class="scroll"><table><tr><th>Page</th><th>What it shows</th></tr>
+<tr><td>Early Comer Incentive</td><td>Who came by 9:00 AM, and the amount for each. Administrators can see it too.</td></tr>
+<tr><td>Staff Incentive</td><td>The sale of the week compared with your target, and the reward</td></tr>
+<tr><td>Staff Sale Report</td><td>What each person sold. The incentive is 0.5%, or 1% for stock older than 6 months and 2% for stock older than 1 year.</td></tr></table></div></section>
+<section id="epf-and-esi"><h2>EPF and ESI</h2>
+<p><b>EPF &amp; ESI Staffs</b> lists the staff who have an EPF salary, with their numbers and worked days of the month. You can export it for your accountant.</p></section><div class="near"><a href="customers.html">← Customers and points</a><a class="next" href="money.html">Expenses and bank →</a></div>
+</main>
+</div>
+<script src="assets/guide.js"></script>
+</body>
+</html>

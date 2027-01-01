@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customers and points - LedgerPro guide</title>
+<meta name="description" content="Customer list and reward points.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<header><div class="wrap">
+<a href="index.html"><img src="assets/ledgerpro-light.svg" alt="LedgerPro guide"></a>
+<nav><a href="https://help.ledger.in.net/">Newest guide on the website</a></nav>
+<a class="button" href="/">←&nbsp;Dashboard</a>
+</div></header>
+<div class="wrap page">
+<aside>
+<label for="search">Search the guide</label>
+<input id="search" type="search" placeholder="For example: cancel a bill" autocomplete="off">
+<ul id="found" hidden></ul>
+<details open><summary>All topics</summary><ul class="menu"><li><a href="start.html">Getting started</a></li><li><a href="billing.html">Billing</a></li><li><a href="invoices.html">Invoices and quotations</a></li><li><a href="items.html">Items and tax</a></li><li><a href="purchases.html">Purchases</a></li><li><a href="stock.html">Stock</a></li><li><a href="suppliers.html">Suppliers</a></li><li><a href="customers.html" aria-current=page>Customers and points</a></li><li><a href="staff.html">Staff</a></li><li><a href="money.html">Expenses and bank</a></li><li><a href="reports.html">Reports</a></li><li><a href="settings.html">Settings</a></li></ul></details>
+</aside>
+<main>
+<h1>Customers and points</h1><p class="about">Customer list and reward points.</p><p class="who"><b>Who can use this:</b> Super Admin, Administrator and Customer Care users. Changing points by hand is only for the Super Admin.</p><ul class="toc"><li><a href="#how-points-work">How points work</a></li><li><a href="#add-points-from-a-bill">Add points from a bill</a></li><li><a href="#give-a-gift-for-points">Give a gift for points</a></li><li><a href="#customer-list">Customer list</a></li><li><a href="#other-pages">Other pages</a></li></ul><section id="how-points-work"><h2>How points work</h2>
+<p>A customer earns points with every bill. At first it is 1 point for every ₹100; change it in <b>Settings → Customer Setting</b>. Items with a discount give no points, and a bill with a discount on the total gives none.</p></section>
+<section id="add-points-from-a-bill"><h2>Add points from a bill</h2>
+<ol><li>Sign in as a <b>Customer Care</b> user, or open <b>Account → Customer → Customer Point</b>.</li>
+<li>Scan the QR code on the bill.</li>
+<li>Type the customer's mobile number. For a new customer, also type the name.</li>
+<li>Click <b>Confirm</b>.</li></ol>
+<p>Each bill can be used once. The bill must be ₹50 or more. Bills older than two months are only accepted from the Super Admin. If SMS is set up, the customer gets a message with the new points.</p>
+<p class="note">The QR code must be on the bill. Switch on <b>QR code on the bill</b> at the top of <b>Settings → Bill Design</b>.</p></section>
+<section id="give-a-gift-for-points"><h2>Give a gift for points</h2>
+<p>Open <b>Gift OTP</b> on the points page or in the billing menu, type the mobile number and the points to use. The customer gets a code by SMS. Type the code and click <b>Finish</b>. This needs an SMS account in <b>General Setting</b>. The smallest number of points that can be used is set in <b>Settings → Customer Setting</b>.</p></section>
+<section id="customer-list"><h2>Customer list</h2>
+<p><b>Account → Customer → Add &amp; View</b> lists all customers. You can add and change them, switch SMS on or off, and block points for a customer with a reason. A customer who earns no points for a year becomes inactive; the number of days can be changed.</p>
+<figure><a href="pictures/customers.png"><img src="pictures/customers.png" width="1280" height="760" alt="Customers with their points" loading="lazy"></a><figcaption>Customers with their points</figcaption></figure></section>
+<section id="other-pages"><h2>Other pages</h2>
+<div class="scroll"><table><tr><th>Page</th><th>Use it for</th></tr>
+<tr><td>Customer Points Info</td><td>Who has the most points, and who has not come for long</td></tr>
+<tr><td>Customer Status</td><td>New customers and visits, by day and month</td></tr>
+<tr><td>Transfer Point</td><td>A customer has a new mobile number. Points and bills move to the new number and the old one is deleted. Super Admin.</td></tr>
+<tr><td>Reversal Point</td><td>Take back points that were added by mistake. Super Admin.</td></tr>
+<tr><td>Manual Point Entry</td><td>Add or take off points by hand, with a reason. Super Admin.</td></tr></table></div></section><div class="near"><a href="suppliers.html">← Suppliers</a><a class="next" href="staff.html">Staff →</a></div>
+</main>
+</div>
+<script src="assets/guide.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suppliers - LedgerPro guide</title>
+<meta name="description" content="What you owe, what you paid and which cheques are coming.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<header><div class="wrap">
+<a href="index.html"><img src="assets/ledgerpro-light.svg" alt="LedgerPro guide"></a>
+<nav><a href="https://help.ledger.in.net/">Newest guide on the website</a></nav>
+<a class="button" href="/">←&nbsp;Dashboard</a>
+</div></header>
+<div class="wrap page">
+<aside>
+<label for="search">Search the guide</label>
+<input id="search" type="search" placeholder="For example: cancel a bill" autocomplete="off">
+<ul id="found" hidden></ul>
+<details open><summary>All topics</summary><ul class="menu"><li><a href="start.html">Getting started</a></li><li><a href="billing.html">Billing</a></li><li><a href="invoices.html">Invoices and quotations</a></li><li><a href="items.html">Items and tax</a></li><li><a href="purchases.html">Purchases</a></li><li><a href="stock.html">Stock</a></li><li><a href="suppliers.html" aria-current=page>Suppliers</a></li><li><a href="customers.html">Customers and points</a></li><li><a href="staff.html">Staff</a></li><li><a href="money.html">Expenses and bank</a></li><li><a href="reports.html">Reports</a></li><li><a href="settings.html">Settings</a></li></ul></details>
+</aside>
+<main>
+<h1>Suppliers</h1><p class="about">What you owe, what you paid and which cheques are coming.</p><p class="who"><b>Who can use this:</b> Super Admin and Administrator.</p><ul class="toc"><li><a href="#add-a-supplier">Add a supplier</a></li><li><a href="#account-and-payments">Account and payments</a></li><li><a href="#cheques-with-a-later-date">Cheques with a later date</a></li><li><a href="#balances">Balances</a></li></ul><section id="add-a-supplier"><h2>Add a supplier</h2>
+<p>Open <b>Account → Supplier → Create</b> and click <b>Add Supplier</b>. Enter the name, GST number, address and mobile number. The state decides if a purchase has CGST and SGST, or IGST.</p>
+<figure><a href="pictures/supplier.png"><img src="pictures/supplier.png" width="1280" height="760" alt="The supplier list" loading="lazy"></a><figcaption>The supplier list</figcaption></figure></section>
+<section id="account-and-payments"><h2>Account and payments</h2>
+<p><b>Account → Supplier → Transaction</b> shows the purchases, payments and balance of one supplier. To enter a payment, choose the date and the method (cash, cheque, RTGS/NEFT, UPI and others), type the amount and click <b>MAKE PAYMENT</b>. Use <b>RETURN</b> for goods sent back and <b>DISCOUNT</b> for a discount you got later.</p>
+<figure><a href="pictures/supplier-account.png"><img src="pictures/supplier-account.png" width="1280" height="760" alt="The account of one supplier" loading="lazy"></a><figcaption>The account of one supplier</figcaption></figure>
+<p><b>Payment Pending</b> shows which bills are not paid yet. <b>Yearly Transaction</b> shows the totals of each year.</p></section>
+<section id="cheques-with-a-later-date"><h2>Cheques with a later date</h2>
+<p>Enter a cheque with the date written on it. <b>Upcoming Payments</b> then shows how much money the bank account needs on each day. Click an amount to see the cheques.</p>
+<figure><a href="pictures/upcoming.png"><img src="pictures/upcoming.png" width="1280" height="760" alt="Cheques that will be cashed" loading="lazy"></a><figcaption>Cheques that will be cashed</figcaption></figure></section>
+<section id="balances"><h2>Balances</h2>
+<div class="scroll"><table><tr><th>Page</th><th>What it shows</th></tr>
+<tr><td>Current Balance</td><td>What you owe to every supplier on a date you choose</td></tr>
+<tr><td>Outstanding Balance</td><td>Unpaid purchases, month by month</td></tr>
+<tr><td>Recent Payments</td><td>All payments of a day</td></tr>
+<tr><td>Sundry Creditors Graph</td><td>How the total you owe has changed. Super Admin only.</td></tr></table></div></section><div class="near"><a href="stock.html">← Stock</a><a class="next" href="customers.html">Customers and points →</a></div>
+</main>
+</div>
+<script src="assets/guide.js"></script>
+</body>
+</html>

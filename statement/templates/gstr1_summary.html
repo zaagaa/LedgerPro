@@ -1,0 +1,263 @@
+{% extends 'layouts2/main.html' %}
+{% load app_tags l10n %}
+
+{% block content %}
+<style>
+.g-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 18px; }
+.g-paper { padding: 26px; border-radius: 8px; background: #fff; color: #1d2733; }
+.g-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 30px; padding-bottom: 14px; border-bottom: 2px solid #092c4c; }
+.g-head h3, .g-paper h5, .g-paper h6 { color: #092c4c; }
+.g-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 18px 0; }
+.g-tiles div { padding: 12px 14px; border: 1px solid #d5dce6; border-radius: 8px; }
+.g-tiles b { display: block; font-size: 18px; }
+.g-checks { padding: 12px 16px; border-left: 4px solid #b85f00; background: #fff6ea; }
+.g-checks.fine { border-color: #1d8a4e; background: #edf9f2; }
+.g-checks ul { margin: 6px 0 0; padding-left: 20px; }
+.g-checks li { list-style: disc; }
+.g-paper section { margin-top: 30px; }
+.g-paper h5 { margin-bottom: 8px; }
+.g-paper h6 { margin: 14px 0 6px; }
+.g-scroll { overflow-x: auto; }
+.g-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.g-table th, .g-table td { padding: 6px 8px; border: 1px solid #cfd6e0; }
+.g-table th { background: #eef2f8; font-weight: 600; }
+.g-table .n { text-align: right; white-space: nowrap; }
+.g-sum td { background: #f7f9fc; font-weight: 700; }
+.g-none { color: #66727f; }
+@media print {
+    @page { size: A4 landscape; margin: 9mm; }
+    .sidebar, .header, .g-bar, .badge { display: none !important; }
+    .page-wrapper, .content { margin: 0 !important; padding: 0 !important; }
+    .g-paper { padding: 0; }
+    .g-table { font-size: 10.5px; }
+    .g-table tr, .g-tiles, .g-checks { break-inside: avoid; }
+    .g-paper h5, .g-paper h6 { break-after: avoid; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+
+<div class="g-bar">
+    <form id="monthForm" method="get">
+        <label for="month" class="form-label mb-1">Month</label>
+        <input type="text" class="form-control flatpickr-month" id="month" name="month" value="{{ month_name }}">
+    </form>
+    <a class="btn btn-primary" href="{% url 'gstr1_excel' %}?month={{ month_name|urlencode }}">Download Excel</a>
+    <button type="button" onclick="window.print()" class="btn btn-outline-secondary">Print</button>
+</div>
+
+<div class="g-paper">
+    <div class="g-head">
+        <div><h3 class="mb-1">GSTR-1, {{ month_name }}</h3><span>Financial year {{ year_name }}</span></div>
+        <div class="text-end"><b>{{ company.company_name }}</b><br>GSTIN: <b>{{ company.tax_number|default:"-" }}</b><br>{{ company.state|default:"" }}</div>
+    </div>
+
+    <div class="g-tiles">
+        <div>Taxable value <b>₹{{ rates_total.taxable|inr }}</b></div>
+        <div>IGST <b>₹{{ rates_total.igst|inr }}</b></div>
+        <div>CGST <b>₹{{ rates_total.cgst|inr }}</b></div>
+        <div>SGST <b>₹{{ rates_total.sgst|inr }}</b></div>
+        <div>Total <b>₹{{ rates_total.total|inr }}</b></div>
+    </div>
+
+    {% if checks %}
+    <div class="g-checks"><b>Please check before filing</b><ul>{% for text in checks %}<li>{{ text }}</li>{% endfor %}</ul></div>
+    {% else %}
+    <div class="g-checks fine"><b>Checked: nothing was found that needs a correction.</b></div>
+    {% endif %}
+
+    <section>
+    <h5>Summary by GST rate</h5>
+    <div class="g-scroll">
+    <table class="g-table">
+        <thead><tr><th>GST</th><th class="n">Taxable value</th><th class="n">IGST</th><th class="n">CGST</th><th class="n">SGST</th><th class="n">Total</th></tr></thead>
+        <tbody>
+            {% for row in rates %}<tr><td>{{ row.rate|floatformat }}%</td><td class="n">{{ row.taxable|inr }}</td><td class="n">{{ row.igst|inr }}</td><td class="n">{{ row.cgst|inr }}</td><td class="n">{{ row.sgst|inr }}</td><td class="n">{{ row.total|inr }}</td></tr>
+            {% endfor %}
+            <tr class="g-sum"><td colspan="1">Total</td><td class="n">{{ rates_total.taxable|inr }}</td><td class="n">{{ rates_total.igst|inr }}</td><td class="n">{{ rates_total.cgst|inr }}</td><td class="n">{{ rates_total.sgst|inr }}</td><td class="n">{{ rates_total.total|inr }}</td></tr>
+        </tbody>
+    </table>
+    </div></section>
+
+    <section>
+    <h5>Table 4: Invoices to customers with a GST number (B2B)</h5>
+    {% if b2b %}<div class="g-scroll">
+    <table class="g-table">
+        <thead><tr><th>GST number</th><th>Customer</th><th>Invoice</th><th>Date</th><th class="n">Invoice value</th><th>Place of supply</th><th class="n">GST</th><th class="n">Taxable value</th><th class="n">IGST</th><th class="n">CGST</th><th class="n">SGST</th></tr></thead>
+        <tbody>
+            {% for row in b2b %}<tr><td>{{ row.gst_number }}</td><td>{{ row.name }}</td><td>{{ row.number }}</td><td>{{ row.date|date:"d-m-Y" }}</td><td class="n">{{ row.value|inr }}</td><td>{{ row.supply }}</td><td class="n">{{ row.rate|floatformat }}%</td><td class="n">{{ row.taxable|inr }}</td><td class="n">{{ row.igst|inr }}</td><td class="n">{{ row.cgst|inr }}</td><td class="n">{{ row.sgst|inr }}</td></tr>
+            {% endfor %}
+            <tr class="g-sum"><td colspan="7">Total</td><td class="n">{{ b2b_total.taxable|inr }}</td><td class="n">{{ b2b_total.igst|inr }}</td><td class="n">{{ b2b_total.cgst|inr }}</td><td class="n">{{ b2b_total.sgst|inr }}</td></tr>
+        </tbody>
+    </table>
+    </div>{% else %}<p class="g-none">None in this month.</p>{% endif %}
+    </section>
+
+    <section>
+    <h5>Table 5: Invoices above ₹{{ large_from|inr }} to another state, customer without a GST number (B2C Large)</h5>
+    {% if large %}<div class="g-scroll">
+    <table class="g-table">
+        <thead><tr><th>Customer</th><th>Invoice</th><th>Date</th><th class="n">Invoice value</th><th>Place of supply</th><th class="n">GST</th><th class="n">Taxable value</th><th class="n">IGST</th><th class="n">CGST</th><th class="n">SGST</th></tr></thead>
+        <tbody>
+            {% for row in large %}<tr><td>{{ row.name }}</td><td>{{ row.number }}</td><td>{{ row.date|date:"d-m-Y" }}</td><td class="n">{{ row.value|inr }}</td><td>{{ row.supply }}</td><td class="n">{{ row.rate|floatformat }}%</td><td class="n">{{ row.taxable|inr }}</td><td class="n">{{ row.igst|inr }}</td><td class="n">{{ row.cgst|inr }}</td><td class="n">{{ row.sgst|inr }}</td></tr>
+            {% endfor %}
+            <tr class="g-sum"><td colspan="6">Total</td><td class="n">{{ large_total.taxable|inr }}</td><td class="n">{{ large_total.igst|inr }}</td><td class="n">{{ large_total.cgst|inr }}</td><td class="n">{{ large_total.sgst|inr }}</td></tr>
+        </tbody>
+    </table>
+    </div>{% else %}<p class="g-none">None in this month.</p>{% endif %}
+    </section>
+
+    <section>
+    <h5>Table 7: All other sales to customers without a GST number (B2C Others)</h5>
+    {% if small %}<div class="g-scroll">
+    <table class="g-table">
+        <thead><tr><th>Place of supply</th><th class="n">GST</th><th class="n">Taxable value</th><th class="n">IGST</th><th class="n">CGST</th><th class="n">SGST</th></tr></thead>
+        <tbody>
+            {% for row in small %}<tr><td>{{ row.supply|default:"-" }}</td><td class="n">{{ row.rate|floatformat }}%</td><td class="n">{{ row.taxable|inr }}</td><td class="n">{{ row.igst|inr }}</td><td class="n">{{ row.cgst|inr }}</td><td class="n">{{ row.sgst|inr }}</td></tr>
+            {% endfor %}
+            <tr class="g-sum"><td colspan="2">Total</td><td class="n">{{ small_total.taxable|inr }}</td><td class="n">{{ small_total.igst|inr }}</td><td class="n">{{ small_total.cgst|inr }}</td><td class="n">{{ small_total.sgst|inr }}</td></tr>
+        </tbody>
+    </table>
+    </div>{% else %}<p class="g-none">None in this month.</p>{% endif %}
+    </section>
+
+    <section>
+    <h5>Table 8: Sales without GST (nil rated, exempted)</h5>
+    {% if nil_total %}<div class="g-scroll">
+    <table class="g-table">
+        <thead><tr><th>Kind</th><th class="n">Value</th></tr></thead>
+        <tbody>{% for row in nil %}<tr><td>{{ row.name }}</td><td class="n">{{ row.taxable|inr }}</td></tr>{% endfor %}
+        <tr class="g-sum"><td>Total</td><td class="n">{{ nil_total|inr }}</td></tr></tbody>
+    </table></div>
+    <p class="g-none mt-1">These are the items with 0%. Whether they are nil rated or exempted has to be decided by the one who files.</p>
+    {% else %}<p class="g-none">None in this month.</p>{% endif %}
+    </section>
+
+    <section>
+    <h5>Table 9B: Credit notes</h5>
+    {% if notes %}<h6>Customers with a GST number (CDNR)</h6><div class="g-scroll">
+    <table class="g-table">
+        <thead><tr><th>GST number</th><th>Customer</th><th>Note</th><th>Date</th><th>Invoice</th><th class="n">Note value</th><th>Place of supply</th><th class="n">GST</th><th class="n">Taxable value</th><th class="n">IGST</th><th class="n">CGST</th><th class="n">SGST</th></tr></thead>
+        <tbody>
+            {% for row in notes %}<tr><td>{{ row.gst_number }}</td><td>{{ row.name }}</td><td>{{ row.number }}</td><td>{{ row.date|date:"d-m-Y" }}</td><td>{{ row.against }}</td><td class="n">{{ row.value|inr }}</td><td>{{ row.supply }}</td><td class="n">{{ row.rate|floatformat }}%</td><td class="n">{{ row.taxable|inr }}</td><td class="n">{{ row.igst|inr }}</td><td class="n">{{ row.cgst|inr }}</td><td class="n">{{ row.sgst|inr }}</td></tr>
+            {% endfor %}
+            <tr class="g-sum"><td colspan="8">Total, already taken off in table 12</td><td class="n">{{ notes_total.taxable|inr }}</td><td class="n">{{ notes_total.igst|inr }}</td><td class="n">{{ notes_total.cgst|inr }}</td><td class="n">{{ notes_total.sgst|inr }}</td></tr>
+        </tbody>
+    </table></div>{% endif %}
+    {% if large_notes %}<h6>Customers without a GST number, for an invoice of table 5 (CDNUR)</h6><div class="g-scroll">
+    <table class="g-table">
+        <thead><tr><th>Customer</th><th>Note</th><th>Date</th><th>Invoice</th><th class="n">Note value</th><th>Place of supply</th><th class="n">GST</th><th class="n">Taxable value</th><th class="n">IGST</th><th class="n">CGST</th><th class="n">SGST</th></tr></thead>
+        <tbody>
+            {% for row in large_notes %}<tr><td>{{ row.name }}</td><td>{{ row.number }}</td><td>{{ row.date|date:"d-m-Y" }}</td><td>{{ row.against }}</td><td class="n">{{ row.value|inr }}</td><td>{{ row.supply }}</td><td class="n">{{ row.rate|floatformat }}%</td><td class="n">{{ row.taxable|inr }}</td><td class="n">{{ row.igst|inr }}</td><td class="n">{{ row.cgst|inr }}</td><td class="n">{{ row.sgst|inr }}</td></tr>
+            {% endfor %}
+            <tr class="g-sum"><td colspan="7">Total, already taken off in table 12</td><td class="n">{{ large_notes_total.taxable|inr }}</td><td class="n">{{ large_notes_total.igst|inr }}</td><td class="n">{{ large_notes_total.cgst|inr }}</td><td class="n">{{ large_notes_total.sgst|inr }}</td></tr>
+        </tbody>
+    </table></div>{% endif %}
+    {% if not notes and not large_notes %}<p class="g-none">None in this month.</p>{% endif %}
+    <p class="g-none mt-1">Credit notes for the sales of table 7 and 8 are already taken off there.</p>
+    </section>
+
+    <section>
+    <h5>Table 12: Summary by HSN code</h5>
+    <div class="g-scroll">
+    {% if hsn_b2b %}
+    <h6>B2B supplies</h6>
+    <table class="g-table">
+        <thead><tr><th>HSN</th><th>Unit (UQC)</th><th class="n">Quantity</th><th class="n">Total value</th><th class="n">GST</th><th class="n">Taxable value</th><th class="n">IGST</th><th class="n">CGST</th><th class="n">SGST</th><th>Slab</th></tr></thead>
+        <tbody>
+            {% for row in hsn_b2b %}<tr><td><a href="#" class="hsn-link" data-hsn="{{ row.hsn }}" data-rate="{{ row.rate|unlocalize }}" data-month="{{ month_name }}">{{ row.hsn }}</a></td><td>{{ row.unit }}</td><td class="n">{{ row.qty|floatformat:"-2" }}</td><td class="n">{{ row.total|inr }}</td><td class="n">{{ row.rate|floatformat }}%</td><td class="n">{{ row.taxable|inr }}</td><td class="n">{{ row.igst|inr }}</td><td class="n">{{ row.cgst|inr }}</td><td class="n">{{ row.sgst|inr }}</td><td>{{ row.slab }}</td></tr>
+            {% endfor %}
+            <tr class="g-sum"><td colspan="2">Total</td><td class="n">{{ hsn_b2b_total.qty|floatformat:"-2" }}</td><td class="n">{{ hsn_b2b_total.total|inr }}</td><td></td><td class="n">{{ hsn_b2b_total.taxable|inr }}</td><td class="n">{{ hsn_b2b_total.igst|inr }}</td><td class="n">{{ hsn_b2b_total.cgst|inr }}</td><td class="n">{{ hsn_b2b_total.sgst|inr }}</td><td></td></tr>
+        </tbody>
+    </table>
+    {% endif %}
+    {% if hsn_b2c %}
+    <h6>B2C supplies</h6>
+    <table class="g-table">
+        <thead><tr><th>HSN</th><th>Unit (UQC)</th><th class="n">Quantity</th><th class="n">Total value</th><th class="n">GST</th><th class="n">Taxable value</th><th class="n">IGST</th><th class="n">CGST</th><th class="n">SGST</th><th>Slab</th></tr></thead>
+        <tbody>
+            {% for row in hsn_b2c %}<tr><td><a href="#" class="hsn-link" data-hsn="{{ row.hsn }}" data-rate="{{ row.rate|unlocalize }}" data-month="{{ month_name }}">{{ row.hsn }}</a></td><td>{{ row.unit }}</td><td class="n">{{ row.qty|floatformat:"-2" }}</td><td class="n">{{ row.total|inr }}</td><td class="n">{{ row.rate|floatformat }}%</td><td class="n">{{ row.taxable|inr }}</td><td class="n">{{ row.igst|inr }}</td><td class="n">{{ row.cgst|inr }}</td><td class="n">{{ row.sgst|inr }}</td><td>{{ row.slab }}</td></tr>
+            {% endfor %}
+            <tr class="g-sum"><td colspan="2">Total</td><td class="n">{{ hsn_b2c_total.qty|floatformat:"-2" }}</td><td class="n">{{ hsn_b2c_total.total|inr }}</td><td></td><td class="n">{{ hsn_b2c_total.taxable|inr }}</td><td class="n">{{ hsn_b2c_total.igst|inr }}</td><td class="n">{{ hsn_b2c_total.cgst|inr }}</td><td class="n">{{ hsn_b2c_total.sgst|inr }}</td><td></td></tr>
+        </tbody>
+    </table>
+    {% endif %}
+    {% if not hsn_b2b and not hsn_b2c %}<p class="g-none">No bills in this month.</p>{% endif %}
+    </div></section>
+
+    <section>
+    <h5>Table 13: Documents issued</h5>
+    {% if documents %}<div class="g-scroll">
+    <table class="g-table">
+        <thead><tr><th>Document</th><th>From</th><th>To</th><th class="n">Total</th><th class="n">Cancelled</th></tr></thead>
+        <tbody>{% for row in documents %}<tr><td>{{ row.name }}</td><td>{{ row.first }}</td><td>{{ row.last }}</td><td class="n">{{ row.count }}</td><td class="n">{{ row.cancelled }}</td></tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="g-none">None in this month.</p>{% endif %}
+    </section>
+</div>
+
+<!-- HSN Invoice Modal -->
+<div class="modal fade" id="hsnInvoiceModal" tabindex="-1" aria-labelledby="hsnInvoiceModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="hsnInvoiceModalLabel">Invoices for HSN: <span id="hsnModalCode"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="hsnInvoiceModalBody">Loading...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+{% endblock content %}
+
+{% block footer %}
+<script>
+$(document).ready(function() {
+    $('#month').on('change', function() {
+        $('#monthForm').submit();
+    });
+});
+
+$(document).on('click', '.hsn-link', function(e) {
+    e.preventDefault();
+    const hsn = $(this).data('hsn');
+    const rate = $(this).data('rate');
+    const month = $(this).data('month');  // NEW
+
+
+
+    $('#hsnModalCode').text(hsn);
+    $('#hsnInvoiceModalBody').html('<p class="text-muted">Loading...</p>');
+    $('#hsnInvoiceModal').modal('show');
+
+    $.ajax({
+        url: "{% url 'hsn_invoice_details' %}",
+        type: "GET",
+        data: { hsn: hsn, rate: rate, month: month },  // include month
+        success: function(data) {
+            $('#hsnInvoiceModalBody').html(data);
+        },
+        error: function() {
+            $('#hsnInvoiceModalBody').html('<p class="text-danger">Failed to load data.</p>');
+        }
+    });
+});
+
+flatpickr(".flatpickr-month", {
+    plugins: [
+        new monthSelectPlugin({
+            shorthand: true,       // show "Jan", "Feb", etc.
+            dateFormat: "F Y",     // format for form value
+            altFormat: "F Y"       // format shown to user
+        })
+    ],
+    onChange: function(selectedDates, dateStr, instance) {
+        $('#monthForm').submit();
+    }
+});
+</script>
+
+
+{% endblock footer %}

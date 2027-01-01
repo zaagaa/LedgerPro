@@ -1,0 +1,154 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ number }} {{ estimate.buyer_name }}</title>
+<style>
+@page { size: A4 portrait; margin: 10mm; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; background: #e9ecf1; color: #111; font: 12.5px/1.45 'Segoe UI', 'Nirmala UI', Arial, sans-serif; }
+.bar { position: sticky; top: 0; display: flex; gap: 10px; justify-content: center; padding: 12px; background: #fff; border-bottom: 1px solid #ccd2dc; }
+.bar a, .bar button { padding: 9px 20px; border: 1px solid #092c4c; border-radius: 6px; background: #fff; color: #092c4c; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.bar select { padding: 9px 12px; border: 1px solid #092c4c; border-radius: 6px; background: #fff; font: inherit; }
+.bar button { background: #fe9f43; border-color: #fe9f43; }
+.paper { --main: #092c4c; --soft: #eef1f6; --line: #b6bdc9; --on: #fff; position: relative; width: 210mm; min-height: 297mm; margin: 16px auto; padding: 10mm; background: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.18); }
+.top { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 10px; border-bottom: 2px solid var(--main); }
+.top h1 { margin: 0; font-size: 23px; line-height: 1.2; color: var(--main); }
+.top h2 { margin: 0 0 4px; font-size: 20px; text-transform: uppercase; letter-spacing: .04em; text-align: right; color: var(--main); }
+.facts { border-collapse: collapse; margin-left: auto; }
+.facts td { padding: 1px 0 1px 14px; }
+.facts td:last-child { font-weight: 600; text-align: right; }
+.buyer { padding: 10px 0; }
+.buyer small, .foot small { display: block; color: #555; text-transform: uppercase; letter-spacing: .05em; }
+.buyer b { font-size: 15px; }
+.items, .taxes { width: 100%; border-collapse: collapse; }
+.items th, .items td, .taxes th, .taxes td { padding: 5px 7px; border: 1px solid var(--line); }
+.items th, .taxes th { background: var(--soft); font-weight: 600; }
+.items tr, .taxes tr, .sums, .foot, .sign { break-inside: avoid; }
+.n { text-align: right; white-space: nowrap; }
+.c { text-align: center; }
+.sums { display: flex; justify-content: space-between; gap: 24px; padding: 12px 0; }
+.sums table { border-collapse: collapse; min-width: 250px; margin-left: auto; }
+.sums td { padding: 2px 0; }
+.total td { padding-top: 6px; border-top: 2px solid var(--main); font-size: 17px; font-weight: 700; }
+.taxes { font-size: 11.5px; margin-bottom: 12px; }
+.text { white-space: pre-line; }
+.foot { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 8px; }
+.cancelled { position: absolute; top: 110mm; left: 0; right: 0; text-align: center; font-size: 80px; font-weight: 800; color: rgba(200, 0, 0, .22); transform: rotate(-24deg); pointer-events: none; }
+.end { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-top: 10px; break-inside: avoid; }
+.pay img { display: block; max-width: 34mm; max-height: 34mm; margin-top: 3px; }
+.got { align-self: flex-end; font-size: 12px; }
+.got div { margin-top: 42px; border-top: 1px solid #999; padding-top: 4px; }
+.pay small { display: block; color: #555; text-transform: uppercase; letter-spacing: .05em; }
+.sign { margin: 16px 0 0 auto; text-align: right; }
+.sign div { margin-top: 46px; }
+.sign img { display: block; margin: 8px 0 0 auto; max-width: 52mm; max-height: 20mm; }
+.sign .signed { margin-top: 2px; }
+.shop { display: flex; gap: 14px; align-items: center; }
+.logo { max-width: 48mm; max-height: 24mm; }
+.note { margin-bottom: 8px; }
+{{ css|safe }}
+{% if sample %}body { overflow: hidden; background: #fff; }
+.paper { margin: 0; box-shadow: none; }
+{% endif %}@media print {
+    body { background: #fff; }
+    .bar { display: none; }
+    .paper { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+{% if links %}<div class="bar">
+    <button type="button" onclick="window.print()">Print</button>
+    <label>Design <select onchange="location.search = '?design=' + this.value" aria-label="Design for this print">{% for key, name in designs.items %}<option value="{{ key }}" {% if key == design %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    {% if links.pdf %}<a href="{{ links.pdf }}?design={{ design }}" id="pdf" onclick="this.textContent = 'Making the PDF...'; setTimeout(() => { this.textContent = 'Download PDF'; }, 6000)">Download PDF</a>{% endif %}
+    {% if links.edit %}<a href="{{ links.edit }}">Edit</a>{% endif %}
+    {% if links.convert %}<a href="{{ links.convert }}">Convert to Invoice</a>{% endif %}
+    {% if links.new %}<a href="{{ links.new }}">New Invoice</a>{% endif %}
+    <a href="{{ links.back }}">Back to the list</a>
+</div>{% endif %}
+<div class="paper"><div class="frame">
+    {% if cancelled %}<div class="cancelled">CANCELLED</div>{% endif %}
+    <div class="top">
+        <div class="shop">
+            {% if pictures.logo %}<img class="logo" src="{{ pictures.logo }}" alt="">{% endif %}
+            <div>
+            <h1>{{ company.company_name }}</h1>
+            <div>{{ company.address|default:"" }}</div>
+            <div>{{ company.city|default:"" }}{% if company.pincode %} - {{ company.pincode }}{% endif %}{% if company.state %}, {{ company.state }}{% endif %}</div>
+            {% if company.mobile %}<div>Mobile: {{ company.mobile }}</div>{% endif %}
+            {% if has_tax %}<div><b>GSTIN: {{ company.tax_number }}</b></div>{% endif %}
+            </div>
+        </div>
+        <div class="head">
+            <h2>{{ estimate.title }}</h2>
+            <table class="facts">
+                <tr><td>Number</td><td>{{ number }}</td></tr>
+                <tr><td>Date</td><td>{{ estimate.date|date:"d-m-Y" }}</td></tr>
+                {% if estimate.valid_until %}<tr><td>{{ until_name }}</td><td>{{ estimate.valid_until|date:"d-m-Y" }}</td></tr>{% endif %}
+                {% for name, value in facts %}<tr><td>{{ name }}</td><td>{{ value }}</td></tr>{% endfor %}
+                {% if against %}<tr><td>Against invoice</td><td>{{ against }}</td></tr>{% endif %}
+                {% if has_tax and supply %}<tr><td>Place of supply</td><td>{{ supply }}</td></tr>{% endif %}
+            </table>
+        </div>
+    </div>
+    <div class="buyer">
+        <small>{% if estimate.is_invoice %}Bill to{% else %}To{% endif %}</small>
+        <b>{{ estimate.buyer_name }}</b>
+        {% if estimate.buyer_address %}<div>{{ estimate.buyer_address }}</div>{% endif %}
+        {% if estimate.buyer_city or estimate.buyer_state %}<div>{{ estimate.buyer_city }}{% if estimate.buyer_pincode %} - {{ estimate.buyer_pincode }}{% endif %}{% if estimate.buyer_city and estimate.buyer_state %}, {% endif %}{{ estimate.buyer_state }}</div>{% endif %}
+        {% if estimate.buyer_mobile %}<div>Mobile: {{ estimate.buyer_mobile }}</div>{% endif %}
+        {% if estimate.buyer_tax_number %}<div><b style="font-size: inherit">GSTIN: {{ estimate.buyer_tax_number }}</b></div>{% endif %}
+    </div>
+
+    <table class="items">
+        <thead><tr><th>No</th>{% for column in columns %}{% if column == "item" %}<th style="text-align: left">Item</th>{% elif column == "hsn" and has_tax %}<th>HSN</th>{% elif column == "unit" and show_unit %}<th>Unit</th>{% elif column == "qty" %}<th>Qty</th>{% elif column == "price" %}<th>Price</th>{% elif column == "discount" and show_discount %}<th>Discount</th>{% elif column == "gst" and has_tax %}<th>GST</th>{% endif %}{% endfor %}<th>Amount</th></tr></thead>
+        <tbody>
+        {% for line in lines %}
+        <tr><td class="c">{{ forloop.counter }}</td>{% for column in columns %}{% if column == "item" %}<td>{{ line.description }}</td>{% elif column == "hsn" and has_tax %}<td class="c">{{ line.tax_code }}</td>{% elif column == "unit" and show_unit %}<td class="n">{{ line.unit }}</td>{% elif column == "qty" %}<td class="n">{{ line.qty }}</td>{% elif column == "price" %}<td class="n">{{ line.price }}</td>{% elif column == "discount" and show_discount %}<td class="n">{{ line.discount }}</td>{% elif column == "gst" and has_tax %}<td class="n">{{ line.tax_rate }}%</td>{% endif %}{% endfor %}<td class="n">{{ line.amount }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="sums">
+        <div>
+            <div>Total quantity: <b>{{ qty }}</b></div>
+            <div style="margin-top: 8px"><b>{{ words }}</b></div>
+            {% if has_tax and estimate.price_with_tax %}<div style="margin-top: 8px">The prices include GST.</div>{% endif %}
+        </div>
+        <table>
+            {% if has_discount or has_charge or has_tax or has_round_off %}<tr><td>Sum of the items</td><td class="n">{{ sums.sum }}</td></tr>{% endif %}
+            {% if has_discount %}<tr><td>{{ estimate.discount_name|default:"Discount" }}</td><td class="n">- {{ sums.discount }}</td></tr>{% endif %}
+            {% if has_charge %}<tr><td>{{ estimate.charge_name|default:"Charge" }}</td><td class="n">{{ sums.charge }}</td></tr>{% endif %}
+            {% if has_tax %}
+            <tr><td>Taxable amount</td><td class="n">{{ sums.taxable }}</td></tr>
+            {% if other_state %}<tr><td>IGST</td><td class="n">{{ sums.igst }}</td></tr>
+            {% else %}<tr><td>CGST</td><td class="n">{{ sums.cgst }}</td></tr><tr><td>SGST</td><td class="n">{{ sums.sgst }}</td></tr>{% endif %}
+            {% endif %}
+            {% if has_round_off %}<tr><td>Round off</td><td class="n">{{ sums.round_off }}</td></tr>{% endif %}
+            <tr class="total"><td>Total</td><td class="n">₹{{ sums.total }}</td></tr>
+            {% if shows_paid %}<tr><td>{{ paid_name|default:"Paid" }}</td><td class="n">{{ paid }}</td></tr><tr><td>{{ balance_name|default:"Balance to pay" }}</td><td class="n">{{ balance }}</td></tr>{% endif %}
+        </table>
+    </div>
+
+    {% if has_tax and breakup %}
+    <table class="taxes">
+        <thead><tr><th>HSN</th><th>Taxable amount</th>{% if other_state %}<th>IGST %</th><th>IGST</th>{% else %}<th>CGST %</th><th>CGST</th><th>SGST %</th><th>SGST</th>{% endif %}<th>Total tax</th></tr></thead>
+        <tbody>{% for row in taxes %}<tr><td class="c">{{ row.tax_code }}</td><td class="n">{{ row.taxable }}</td>{% if other_state %}<td class="n">{{ row.rate }}%</td><td class="n">{{ row.igst }}</td>{% else %}<td class="n">{{ row.half_rate }}%</td><td class="n">{{ row.cgst }}</td><td class="n">{{ row.half_rate }}%</td><td class="n">{{ row.sgst }}</td>{% endif %}<td class="n">{{ row.tax }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+
+    {% if estimate.note %}<div class="text note">{{ estimate.note }}</div>{% endif %}
+    {% if bank or terms %}<div class="foot">
+        <div>{% if bank %}<small>Bank details</small><div class="text">{{ bank }}</div>{% endif %}</div>
+        <div>{% if terms %}<small>Terms and conditions</small><div class="text">{{ terms }}</div>{% endif %}</div>
+    </div>{% endif %}
+    <div class="end">
+    {% if pictures.qr and show_qr %}<div class="pay"><small>For payment</small><img src="{{ pictures.qr }}" alt="QR code for payment"></div>{% endif %}
+    {% if is_challan %}<div class="got">Goods received in good condition<div>Signature of the customer</div></div>{% endif %}
+    <div class="sign">For <b>{{ company.company_name }}</b>{% if pictures.signature %}<img src="{{ pictures.signature }}" alt="">{% endif %}<div {% if pictures.signature %}class="signed"{% endif %}>Authorised signature</div></div>
+    </div>
+</div></div>
+</body>
+</html>
