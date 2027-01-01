@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Items and tax - LedgerPro guide</title>
+<meta name="description" content="Tax codes, items, prices and sizes.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<header><div class="wrap">
+<a href="index.html"><img src="assets/ledgerpro-light.svg" alt="LedgerPro guide"></a>
+<nav><a href="https://help.ledger.in.net/">Newest guide on the website</a></nav>
+<a class="button" href="/">←&nbsp;Dashboard</a>
+</div></header>
+<div class="wrap page">
+<aside>
+<label for="search">Search the guide</label>
+<input id="search" type="search" placeholder="For example: cancel a bill" autocomplete="off">
+<ul id="found" hidden></ul>
+<details open><summary>All topics</summary><ul class="menu"><li><a href="start.html">Getting started</a></li><li><a href="billing.html">Billing</a></li><li><a href="items.html" aria-current=page>Items and tax</a></li><li><a href="purchases.html">Purchases</a></li><li><a href="stock.html">Stock</a></li><li><a href="suppliers.html">Suppliers</a></li><li><a href="customers.html">Customers and points</a></li><li><a href="staff.html">Staff</a></li><li><a href="money.html">Expenses and bank</a></li><li><a href="reports.html">Reports</a></li><li><a href="settings.html">Settings</a></li></ul></details>
+</aside>
+<main>
+<h1>Items and tax</h1><p class="about">Tax codes, items, prices and sizes.</p><p class="who"><b>Who can use this:</b> Super Admin and Administrator.</p><ul class="toc"><li><a href="#hsn-codes">HSN codes</a></li><li><a href="#inventory">Inventory</a></li><li><a href="#tax-slab">Tax slab</a></li><li><a href="#attributes">Attributes</a></li></ul><section id="hsn-codes"><h2>HSN codes</h2>
+<p><b>General → HSN Code</b> holds each HSN code with its GST %. Items take their GST from here. <b>Delete Unused</b> removes codes that no item uses.</p>
+<figure><a href="pictures/tax-code.png"><img src="pictures/tax-code.png" width="1280" height="760" alt="Tax codes with their GST" loading="lazy"></a><figcaption>Tax codes with their GST</figcaption></figure></section>
+<section id="inventory"><h2>Inventory</h2>
+<p><b>General → Inventory</b> is the list of items you sell.</p>
+<div class="scroll"><table><tr><th>Field</th><th>Meaning</th></tr>
+<tr><td>Inventory Name</td><td>The name on the bill</td></tr>
+<tr><td>Short Code</td><td>A few letters you can type while billing</td></tr>
+<tr><td>Unit Status</td><td>Tick it for items sold by measure, such as cloth in metres. The bill then asks for the unit.</td></tr>
+<tr><td>HSN Code</td><td>Decides the GST</td></tr>
+<tr><td>Default Price</td><td>The price when the item is billed by name and not by barcode</td></tr></table></div>
+<figure><a href="pictures/inventory.png"><img src="pictures/inventory.png" width="1280" height="760" alt="The item list" loading="lazy"></a><figcaption>The item list</figcaption></figure>
+<p>New items are also added by themselves when you type a new name in a purchase.</p></section>
+<section id="tax-slab"><h2>Tax slab</h2>
+<p>Use a slab when the GST depends on the price. Example: 5% normally, and 18% above ₹2500. Open <b>General → Tax Slab</b>, enter a name, the higher <b>Tax Rate</b> and the <b>Trigger Amount</b>, and choose the items. Billing then uses the right rate for each price.</p>
+<figure><a href="pictures/tax-slab.png"><img src="pictures/tax-slab.png" width="1280" height="760" alt="18% for these items above 2500" loading="lazy"></a><figcaption>18% for these items above 2500</figcaption></figure></section>
+<section id="attributes"><h2>Attributes</h2>
+<p>Attributes describe an item: brand, size, colour. Open <b>General → Attribute</b>, add a name such as <b>Size</b>, open it, and add its values such as M, L and XL. You can then choose them in a purchase, print them on the sticker, and see the stock of each size.</p>
+<figure><a href="pictures/attribute.png"><img src="pictures/attribute.png" width="1280" height="760" alt="The values of Brand" loading="lazy"></a><figcaption>The values of Brand</figcaption></figure></section><div class="near"><a href="billing.html">← Billing</a><a class="next" href="purchases.html">Purchases →</a></div>
+</main>
+</div>
+<script src="assets/guide.js"></script>
+</body>
+</html>

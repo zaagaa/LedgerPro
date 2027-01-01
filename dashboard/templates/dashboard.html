@@ -1,0 +1,773 @@
+{% extends 'layouts2/main.html' %}
+{% load static %}
+{% load custom_tags %}
+{% load custom_filters %}
+
+
+
+{% block modal %}
+<!-- Pending TODO Modal -->
+{% if pending_tasks %}
+<!-- Pending TODO Modal -->
+<div class="modal fade" id="pendingTasksModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Pending TODO List</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <table class="table table-bordered table-striped">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Task</th>
+              <th>Due Date</th>
+              <th>Type</th>
+              <th>Repeat</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for task in pending_tasks %}
+            <tr class="{% if task.task_date and task.task_date < today %}table-danger{% endif %}">
+              <td>{{ forloop.counter }}</td>
+              <td>{{ task.task_name }}</td>
+              <td>{{ task.task_date }}</td>
+              <td>{{ task.get_task_type_display }}</td>
+              <td>{{ task.get_task_repeat_display }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <a href="{% url 'todo' %}" class="btn btn-primary">Go to TODO Page</a>
+        <button type="button" class="btn btn-outline-secondary" id="remindLaterBtn">Remind Me Later</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock modal %}
+
+
+{% block content %}
+<style>
+    table#recent_purchase  {
+
+    td {
+      width: 10ch;
+      white-space: nowrap;
+    }
+
+    td:nth-child(3) {
+      width: 100%;
+      max-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    }
+
+    :root {
+      --viz-surface: #ffffff; --viz-ink: #191919; --viz-ink-2: #666666; --viz-grid: #e7e7e7;
+      --viz-sale: #257de0; --viz-payment: #f47230; --viz-purchase: #00b894;
+      --viz-good: #006c10; --viz-bad: #b3261e;
+    }
+    [data-layout-mode=dark_mode] {
+      --viz-surface: #1d1d42; --viz-ink: #efefef; --viz-ink-2: #a9b1d6; --viz-grid: #353570;
+      --viz-sale: #338ced; --viz-payment: #e76624; --viz-purchase: #00a888;
+      --viz-good: #53c556; --viz-bad: #ff8a80;
+    }
+    .dash-widget .dash-widgetcontent h6 { margin-bottom: 5px; }
+    .dash-change { font-size: 12px; color: var(--viz-ink-2); }
+    .dash-change.dash-good { color: var(--viz-good); }
+    .dash-change.dash-bad { color: var(--viz-bad); }
+    [data-layout-mode=dark_mode] .content .table-striped > tbody > tr > * { color: var(--viz-ink-2); --bs-table-striped-color: var(--viz-ink-2); }
+    [data-layout-mode=dark_mode] .btn-group .btn-outline-secondary { color: var(--viz-ink-2); border-color: var(--viz-grid); }
+    .dash-chart { position: relative; height: 260px; }
+    .dash-chart-tall { height: 330px; }
+    .dash-table { margin-top: 12px; color: var(--viz-ink-2); font-size: 13px; }
+    .dash-table > div { max-height: 240px; overflow: auto; }
+    .dash-table td, .dash-table th { font-variant-numeric: tabular-nums; }
+    .dash-paid { margin-bottom: 16px; color: var(--viz-ink); }
+    .dash-paid small { color: var(--viz-ink-2); }
+    .dash-track { height: 8px; margin-top: 6px; border-radius: 4px; background: var(--viz-grid); }
+    .dash-track > div { height: 100%; border-radius: 4px; background: var(--viz-sale); }
+</style>
+
+
+
+{% include 'layouts2/first_steps.html' %}
+<div class="d-flex justify-content-between mb-3">
+
+
+  <!-- Pull Button -->
+<div class="align-self-end d-flex flex-wrap gap-2">
+
+{% if MAY.purchase %}<a href="{% url 'purchase' %}" class="btn btn-primary">Purchase</a>{% endif %}
+{% if MAY.supplier_account %}<a href="{% url 'supplier_account' id='home' %}" class="btn btn-primary">Supplier Account</a>{% endif %}
+{% if MAY.todo %}<a href="{% url 'todo' %}" class="btn btn-primary">Todo</a>{% endif %}
+{% if MAY.staff_leave_booking %}<a href="{% url 'staff_leave_booking' %}" class="btn btn-primary">Leave Booking</a>{% endif %}
+
+{% if MAY.bank_statement %}<a href="{% url 'bank_statement' %}" class="btn btn-primary">Bank Statement</a>{% endif %}
+{% if MAY.statement_report %}<a href="{% url 'statement_report' %}" class="btn btn-primary">Sales Report</a>{% endif %}
+{% if MAY.supplier_upcoming_payment %}<a href="{% url 'supplier_upcoming_payment' %}" class="btn btn-primary">Upcoming Payments</a>{% endif %}
+
+
+
+</div>
+
+</div>
+        {% if SETTING.incentive_sale_system == "Enable" %}
+    <div class="mb-3">
+      <div class="progress" style="height: 25px;">
+        <div class="progress-bar bg-success" role="progressbar"
+             style="width: {{ incentive_data.percent|floatformat:2 }}%;"
+             aria-valuenow="{{ incentive_data.percent|floatformat:2 }}" aria-valuemin="0" aria-valuemax="400">
+          Weekly Sales Target: {{ incentive_data.percent|floatformat:2 }}% ({{ incentive_data.total_incentive|money:MONEY_DATA }})
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+{% if request.user.is_superuser %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <form method="get" class="d-flex flex-wrap align-items-end gap-2">
+    <div>
+      <label class="form-label d-block" for="dashCompany">Company</label>
+      <select id="dashCompany" name="company_id" class="form-select" onchange="this.form.submit()">
+        <option value="">All Companies</option>
+        {% for company in companies %}
+          <option value="{{ company.id }}" {% if company.id == selected_company_id %}selected{% endif %}>
+            {{ company.company_name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label d-block" for="dashDate">Date</label>
+      <input type="date" id="dashDate" name="date" class="form-control" value="{{ selected_date|date:'Y-m-d' }}" onchange="this.form.submit()">
+    </div>
+    <div class="btn-group">
+      <a class="btn btn-outline-secondary" aria-label="Previous day" href="?company_id={{ selected_company_id|default_if_none:'' }}&date={{ previous_date|date:'Y-m-d' }}">&lsaquo;</a>
+      <a class="btn btn-outline-secondary {% if is_today %}disabled{% endif %}" href="?company_id={{ selected_company_id|default_if_none:'' }}">Today</a>
+      <a class="btn btn-outline-secondary {% if is_today %}disabled{% endif %}" aria-label="Next day" href="?company_id={{ selected_company_id|default_if_none:'' }}&date={{ next_date|date:'Y-m-d' }}">&rsaquo;</a>
+    </div>
+  </form>
+  <code>{{ bank_holiday.reason }}</code>
+</div>
+
+<div class="row">
+  {% for tile in day_tiles %}
+  <div class="col-xl-3 col-sm-6 col-12 d-flex">
+    <div class="dash-widget dash{{ forloop.counter0 }} w-100">
+      <div class="dash-widgetimg"><span><img src="{% static tile.icon %}" alt=""></span></div>
+      <div class="dash-widgetcontent">
+        <h6>{{ tile.label }} {% if is_today %}today{% else %}on {{ selected_date|date:'j M' }}{% endif %}</h6>
+        <h5>{{ tile.value|money:MONEY_DATA|default_if_none:"-" }}</h5>
+        <div class="dash-change {% if tile.good is True %}dash-good{% elif tile.good is False %}dash-bad{% endif %}">
+          {% if tile.change is None %}No figure for the day before{% elif tile.change == 0 %}Same as the day before{% else %}{% if tile.change > 0 %}&#9650;{% else %}&#9660;{% endif %} {{ tile.size }}% vs day before{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="col-xl-3 col-sm-6 col-12 d-flex">
+    <div class="dash-widget w-100"><div class="dash-widgetcontent ms-0">
+      <h6>Sale in {{ selected_date|date:'F' }}{% if not is_today %} to {{ selected_date|date:'j M' }}{% endif %}</h6>
+      <h5>{{ month_sale.value|money:MONEY_DATA }}</h5>
+      <div class="dash-change {% if month_sale.change and month_sale.change > 0 %}dash-good{% elif month_sale.change %}dash-bad{% endif %}">
+        {% if month_sale.change is None %}No figure for last month{% elif month_sale.change == 0 %}Same as last month{% else %}{% if month_sale.change > 0 %}&#9650;{% else %}&#9660;{% endif %} {{ month_sale.size }}% vs last month{% endif %}
+      </div>
+    </div></div>
+  </div>
+  <div class="col-xl-3 col-sm-6 col-12 d-flex">
+    <div class="dash-widget w-100"><div class="dash-widgetcontent ms-0">
+      <h6>Purchase in {{ selected_date|date:'F' }}</h6>
+      <h5>{{ month_purchase|money:MONEY_DATA }}</h5>
+      <div class="dash-change">Whole month</div>
+    </div></div>
+  </div>
+  <div class="col-xl-3 col-sm-6 col-12 d-flex">
+    <div class="dash-widget w-100"><div class="dash-widgetcontent ms-0">
+      <h6>Payment in {{ selected_date|date:'F' }}</h6>
+      <h5>{{ month_payment|money:MONEY_DATA }}</h5>
+      <div class="dash-change">Whole month, with post-dated cheques</div>
+    </div></div>
+  </div>
+  <div class="col-xl-3 col-sm-6 col-12 d-flex">
+    <div class="dash-widget w-100"><div class="dash-widgetcontent ms-0">
+      <h6>Sundry Creditors</h6>
+      <h5>{{ sundry_creditor|money:MONEY_DATA }}</h5>
+      <div class="dash-change">Owed to suppliers on {{ selected_date|date:'j M' }}</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-xl-8 col-12 d-flex">
+    <div class="card flex-fill">
+      <div class="card-header"><h5 class="card-title mb-0">Daily sale, last 30 days</h5></div>
+      <div class="card-body">
+        <div class="dash-chart"><canvas id="dailySalesChart" role="img" aria-label="Line chart of daily sale for the last 30 days"></canvas></div>
+        <details class="dash-table"><summary>Show as table</summary><div id="dailySalesTable"></div></details>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4 col-12 d-flex">
+    <div class="card flex-fill">
+      <div class="card-header"><h5 class="card-title mb-0">How {% if is_today %}today's{% else %}the day's{% endif %} sale was paid</h5></div>
+      <div class="card-body">
+        {% for part in how_paid.parts %}
+        <div class="dash-paid">
+          <div class="d-flex justify-content-between"><span>{{ part.label }}</span><span>{{ part.amount|money:MONEY_DATA }} <small>({{ part.percent }}%)</small></span></div>
+          <div class="dash-track"><div style="width: {{ part.percent }}%"></div></div>
+        </div>
+        {% endfor %}
+        <div class="dash-paid d-flex justify-content-between mt-4"><span>Bills</span><span>{{ how_paid.bills }}</span></div>
+        <div class="dash-paid d-flex justify-content-between mb-0"><span>Average bill</span><span>{{ how_paid.average|money:MONEY_DATA }}</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+<!-- Button trigger modal -->
+
+<div class="row align-items-stretch">
+
+<div class="col-xl-3 col-sm-6 col-12 d-flex">
+  <div class="dash-widget dash3 w-100 p-3 d-flex justify-content-between align-items-center">
+    <div>
+      <h4 class="mb-1">{{ today_present|length }}</h4>
+      <h6 class="mb-0">{% if is_today %}Today{% else %}{{ selected_date|date:'j M' }}{% endif %} Present</h6>
+    </div>
+    <button type="button"
+            class="btn btn-sm btn-danger"
+            data-bs-toggle="modal"
+            data-bs-target="#modalTodayPresent">
+      View
+    </button>
+  </div>
+</div>
+
+  <div class="col-xl-3 col-sm-6 col-12 d-flex">
+    <div class="dash-widget dash3 w-100 p-3 d-flex justify-content-between align-items-center">
+      <div class="dash-counts">
+        <h4 class="mb-1">{{ today_absent|length }}</h4>
+        <h6 class="mb-0">{% if is_today %}Today{% else %}{{ selected_date|date:'j M' }}{% endif %} Absent</h6>
+      </div>
+      <div class="dash-imgs">
+        <button type="button"
+                class="btn btn-sm btn-danger"
+                data-bs-toggle="modal"
+                data-bs-target="#modalTodayAbsent">
+          View
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-3 col-sm-6 col-12 d-flex">
+    <div class="dash-widget dash3 w-100 p-3 d-flex justify-content-between align-items-center">
+      <div class="dash-counts">
+        <h4 class="mb-1">{{ yesterday_absent|length }}</h4>
+        <h6 class="mb-0">{% if is_today %}Yesterday{% else %}{{ previous_date|date:'j M' }}{% endif %} Absent</h6>
+      </div>
+      <div class="dash-imgs">
+        <button type="button"
+                class="btn btn-sm btn-danger"
+                data-bs-toggle="modal"
+                data-bs-target="#modalYesterdayAbsent">
+          View
+        </button>
+      </div>
+    </div>
+  </div>
+
+<div class="col-xl-3 col-sm-6 col-12 d-flex">
+  <div class="dash-widget dash3 w-100 p-3 d-flex justify-content-between align-items-center">
+    <div class="dash-counts">
+      <h4 class="mb-1">{{ today_staff_credit_total|floatformat:2 }}</h4>
+      <h6 class="mb-0">{% if is_today %}Today{% else %}{{ selected_date|date:'j M' }}{% endif %} Staff Credit</h6>
+    </div>
+    <div class="dash-imgs">
+      <button type="button"
+              class="btn btn-sm btn-danger"
+              data-bs-toggle="modal"
+              data-bs-target="#modalStaffCredit">
+        View
+      </button>
+    </div>
+  </div>
+</div>
+
+
+</div>
+
+
+<!-- Today Present Modal -->
+<div class="modal fade" id="modalTodayPresent" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{% if is_today %}Today{% else %}{{ selected_date|date:'j M' }}{% endif %} Present Staff</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <table class="table table-bordered table-striped m-0">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 50px;">#</th>
+              <th>Name</th>
+              <th>Mobile</th>
+              <th>In Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in today_present_entries %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+<td>
+  <a {% if MAY.attendance_summary %}href="{% url 'attendance_summary' %}?staff={{ entry.staff.id }}" target="_blank"{% endif %}>
+    {{ entry.staff.staff_name }}
+  </a>
+</td>
+                <td>{{ entry.staff.mobile }}</td>
+                <td>{{ entry.in_time|unix_to_time }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="4" class="text-center">No data available</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Today Absent Modal -->
+<div class="modal fade" id="modalTodayAbsent" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{% if is_today %}Today{% else %}{{ selected_date|date:'j M' }}{% endif %} Absent Staff</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <table class="table table-bordered table-striped m-0">
+          <thead class="table-light">
+            <tr><th>#</th><th>Name</th><th>Mobile</th></tr>
+          </thead>
+          <tbody>
+            {% for s in today_absent %}
+              <tr><td>{{ forloop.counter }}</td>
+                  <td>
+  <a {% if MAY.attendance_summary %}href="{% url 'attendance_summary' %}?staff={{ s.id }}" target="_blank"{% endif %}>
+    {{ s.staff_name }}
+  </a>
+</td>
+
+                  <td>{{ s.mobile }}</td></tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-center">No absent staff</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Yesterday Absent Modal -->
+<div class="modal fade" id="modalYesterdayAbsent" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{% if is_today %}Yesterday{% else %}{{ previous_date|date:'j M' }}{% endif %} Absent Staff</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <table class="table table-bordered table-striped m-0">
+          <thead class="table-light">
+            <tr><th>#</th><th>Name</th><th>Mobile</th></tr>
+          </thead>
+          <tbody>
+            {% for s in yesterday_absent %}
+              <tr><td>{{ forloop.counter }}</td>
+                  <td>
+  <a {% if MAY.attendance_summary %}href="{% url 'attendance_summary' %}?staff={{ s.id }}" target="_blank"{% endif %}>
+    {{ s.staff_name }}
+  </a>
+</td>
+
+                  <td>{{ s.mobile }}</td></tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-center">No absent staff</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Staff Credit Modal -->
+<div class="modal fade" id="modalStaffCredit" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{% if is_today %}Today{% else %}{{ selected_date|date:'j M' }}{% endif %} Staff Credit Entries</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <table class="table table-bordered table-striped m-0">
+          <thead class="table-light">
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Amount</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in today_staff_credit %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+
+                                    <td>
+  <a {% if MAY.attendance_summary %}href="{% url 'attendance_summary' %}?staff={{ c.staff.id }}" target="_blank"{% endif %}>
+    {{ c.staff.staff_name }}
+  </a>
+</td>
+
+
+
+                <td>{{ c.amount|floatformat:2 }}</td>
+                <td>{{ c.notes }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="4" class="text-center">No credit entries</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          {% if today_staff_credit %}
+          <tfoot class="table-light">
+            <tr>
+              <th colspan="2" class="text-end">Grand Total</th>
+              <th colspan="2">
+                {{ today_staff_credit_total|floatformat:2 }}
+              </th>
+            </tr>
+          </tfoot>
+          {% endif %}
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+
+<div class="row">
+    <div class="col-xl-6 col-sm-12 col-12 d-flex">
+        <div class="card flex-fill">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">Sale, payment and purchase by month{% if not request.user.is_superuser %} (% of sale){% endif %}</h5>
+
+
+            </div>
+                <div class="card-body">
+    <div class="dash-chart dash-chart-tall"><canvas id="monthlySalesChart" role="img" aria-label="Bar chart of sale, payment and purchase by month"></canvas></div>
+    <details class="dash-table"><summary>Show as table</summary><div id="monthlyTable"></div></details>
+</div>
+        </div>
+    </div>
+    <div class="col-xl-6 col-sm-12 col-12 d-flex">
+        <div class="card flex-fill default-cover mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="card-title mb-0">Recent Purchase</h4>
+                <div class="view-all-link">
+                    <a {% if MAY.purchase %}href="{% url 'purchase' %}"{% endif %} class="view-all d-flex align-items-center">
+                        View All<span class="ps-2 d-flex align-items-center"><i data-feather="arrow-right"
+                                                                                class="feather-16"></i></span>
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive dataview">
+                    <div class="overflow-auto" style="max-height: 400px;">
+                        <table id="recent_purchase" class="table dashboard-recent-products">
+                            <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Date</th>
+                                <th>Supplier</th>
+                                {% if request.user.is_superuser %}<th>%</th>{% endif %}
+                                <th>Amount</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+
+{% for data in recent_purchase %}
+<tr>
+    <td>#{{ data.id|short_uuid }}</td>
+    <td>{{ data.transaction_date|date:'d/m/Y' }}</td>
+    <td>
+       <a class="fw-bold"
+   {% if MAY.purchase %}href="{% url 'purchase_open_with_company' data.id data.company.id %}"{% endif %} target="_blank">
+            {{ data.supplier.supplier_name|default:"-" }}
+        </a>
+    </td>
+    {% if request.user.is_superuser %}
+    {% if data.total_margin is None %}
+        <td>-</td>
+    {% else %}
+        <td>{{ data.total_margin }} %</td>
+    {% endif %}
+{% endif %}
+    <td class="text-end">{{ data.payable_amount|money:MONEY_DATA }}</td>
+    <td class="table-action text-center">
+        {% if data.finish == 1 %}
+        <i class="fas fa-lg fa-fw me-2 fa-check text-theme"></i>
+        {% else %}
+        <i class="fas fa-lg fa-fw me-2 fa-pause-circle text-theme"></i>
+        {% endif %}
+    </td>
+</tr>
+{% endfor %}
+
+
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="card">
+    <div class="card-header">
+        <h4 class="card-title"><a {% if MAY.supplier_upcoming_payment %}href="{% url 'supplier_upcoming_payment' %}"{% endif %}>Upcoming Payments</a></h4>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive dataview">
+
+
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Date</th>
+                        <th>Company</th>
+                        <th>Supplier</th>
+                        <th>Transaction No</th>
+                        <th class="text-end">Amount</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in upcoming_cheque_payments %}
+<tr>
+    <td>
+        {% if MAY.edit_payment %}
+        <a href="{% url 'edit_payment' payment.id %}" class="fw-bold text-primary" target="_blank">
+            #{{ payment.id|short_uuid }}
+        </a>
+        {% else %}
+        #{{ payment.id|short_uuid }}
+        {% endif %}
+    </td>
+    <td>{{ payment.transaction_date|date:"d/m/Y" }}</td>
+    <td>{{ payment.supplier.company.company_name|default:"-" }}</td>
+    <td>
+        {% if payment.supplier %}
+        <a {% if MAY.supplier_account %}href="{% url 'supplier_account' payment.supplier.id %}"{% endif %} target="_blank">
+            {{ payment.supplier.supplier_name }}
+        </a>
+        {% else %}-{% endif %}
+    </td>
+    <td>{{ payment.tran_no }}</td>
+    <td class="text-end">{{ payment.amount|money:MONEY_DATA }}</td>
+    <td>
+        {% if payment.cheque_cleared %}
+        <span class="badge bg-success">Cleared</span>
+        {% else %}
+        <span class="badge bg-warning text-dark">Pending</span>
+        {% endif %}
+    </td>
+</tr>
+{% empty %}
+<tr><td colspan="7" class="text-center">No upcoming cheque payments</td></tr>
+{% endfor %}
+
+                </tbody>
+            </table>
+
+
+        </div>
+    </div>
+</div>
+
+
+{% endblock content %}
+
+
+{% block footer %}
+<script src="{% static 'bootstrap/assets/plugins/chartjs/chart.min.js' %}"></script>
+{{ monthly|json_script:"monthlyData" }}
+{% if daily_sales %}{{ daily_sales|json_script:"dailyData" }}{% endif %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const read = id => { const el = document.getElementById(id); return el && JSON.parse(el.textContent); };
+    const monthly = read('monthlyData'), daily = read('dailyData');
+    const full = v => v.toLocaleString('en-IN');
+    // Short Indian amounts for the axis: 50,000 / 1.5 L / 2 Cr
+    const short = v => {
+        const a = Math.abs(v);
+        if (a >= 1e7) return +(v / 1e7).toFixed(1) + ' Cr';
+        if (a >= 1e5) return +(v / 1e5).toFixed(1) + ' L';
+        return full(v);
+    };
+    const monthValue = v => monthly.amounts ? full(v) : v + '%';
+    const monthTick = v => monthly.amounts ? short(v) : v + '%';
+    const series = [
+        {name: 'Sale', data: monthly.sales, color: '--viz-sale'},
+        {name: 'Payment', data: monthly.payment, color: '--viz-payment'},
+        {name: 'Purchase', data: monthly.purchase, color: '--viz-purchase'},
+    ];
+
+    function table(id, heads, rows) {
+        const holder = document.getElementById(id);
+        if (!holder) return;
+        const el = document.createElement('table');
+        el.className = 'table table-sm mb-0';
+        const addRow = (cells, tag) => {
+            const tr = el.insertRow();
+            cells.forEach((text, i) => {
+                const cell = document.createElement(tag);
+                cell.textContent = text;
+                if (i) cell.className = 'text-end';
+                tr.appendChild(cell);
+            });
+        };
+        addRow(heads, 'th');
+        rows.forEach(row => addRow(row, 'td'));
+        holder.appendChild(el);
+    }
+    table('monthlyTable', ['Month'].concat(series.map(s => s.name)),
+        monthly.labels.map((label, i) => [label].concat(series.map(s => monthValue(s.data[i])))));
+    if (daily) table('dailySalesTable', ['Day', 'Sale'], daily.labels.map((label, i) => [label, full(daily.sales[i])]).reverse());
+
+    let charts = [];
+    function draw() {
+        charts.forEach(chart => chart.destroy());
+        const css = getComputedStyle(document.documentElement);
+        const color = name => css.getPropertyValue(name).trim();
+        const options = (tick, value, legend) => ({
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: {mode: 'index', intersect: false},
+            scales: {
+                x: {grid: {display: false}, border: {color: color('--viz-grid')}, ticks: {color: color('--viz-ink-2'), maxRotation: 0, autoSkipPadding: 16}},
+                y: {beginAtZero: true, grid: {color: color('--viz-grid')}, border: {display: false}, ticks: {color: color('--viz-ink-2'), callback: tick, maxTicksLimit: 6}},
+            },
+            plugins: {
+                legend: {display: legend, position: 'top', align: 'start', labels: {color: color('--viz-ink-2'), boxWidth: 12, boxHeight: 12}},
+                tooltip: {callbacks: {label: item => ' ' + item.dataset.label + ': ' + value(item.raw)}},
+            },
+        });
+        // Space between the legend and the plot
+        const legendGap = {id: 'legendGap', beforeInit(chart) {
+            const fit = chart.legend.fit;
+            chart.legend.fit = function () { fit.call(this); this.height += 12; };
+        }};
+        charts = [new Chart(document.getElementById('monthlySalesChart'), {
+            type: 'bar',
+            data: {labels: monthly.labels, datasets: series.map(s => ({
+                label: s.name, data: s.data, backgroundColor: color(s.color), maxBarThickness: 24,
+                borderRadius: 4, borderColor: color('--viz-surface'), borderWidth: {left: 1, right: 1},
+            }))},
+            options: options(monthTick, monthValue, true),
+            plugins: [legendGap],
+        })];
+        if (daily) charts.push(new Chart(document.getElementById('dailySalesChart'), {
+            type: 'line',
+            data: {labels: daily.labels, datasets: [{
+                label: 'Sale', data: daily.sales, borderColor: color('--viz-sale'), backgroundColor: color('--viz-sale') + '1a',
+                fill: true, borderWidth: 2, borderJoinStyle: 'round', pointRadius: ctx => ctx.dataIndex === daily.sales.length - 1 ? 4 : 0,
+                pointHoverRadius: 5, pointBackgroundColor: color('--viz-sale'), pointBorderColor: color('--viz-surface'), pointBorderWidth: 2,
+            }]},
+            options: options(short, full, false),
+        }));
+    }
+    draw();
+    // Redraw in the right colours when the light/dark button is pressed
+    new MutationObserver(draw).observe(document.documentElement, {attributes: true, attributeFilter: ['data-layout-mode']});
+});
+</script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if (window.feather) feather.replace();
+  });
+</script>
+
+
+
+
+<script>
+    /*
+$(document).ready(function () {
+    if (!sessionStorage.getItem("todoShown")) {
+        $('#pendingTasksModal').modal('show');
+        sessionStorage.setItem("todoShown", true);
+    }
+});
+    */
+</script>
+
+<script>
+$(document).ready(function () {
+    const modalKey = "todoReminderTimestamp";
+
+    function shouldShowModal() {
+        const storedTime = localStorage.getItem(modalKey);
+        if (!storedTime) return true;
+
+        const now = new Date().getTime();
+        const diffInMs = now - parseInt(storedTime);
+        const oneHour = 60 * 60 * 1000; // 1 hour in milliseconds
+
+        return diffInMs >= oneHour;
+    }
+
+    // Show modal if allowed
+    if (shouldShowModal()) {
+        $('#pendingTasksModal').modal('show');
+    }
+
+    // On "Remind Me Later"
+    $('#remindLaterBtn').on('click', function () {
+        const now = new Date().getTime();
+        localStorage.setItem(modalKey, now);
+        $('#pendingTasksModal').modal('hide');
+    });
+});
+</script>
+
+
+
+{% endblock footer %}

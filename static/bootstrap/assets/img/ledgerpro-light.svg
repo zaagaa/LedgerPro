@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 287 64" width="287" height="64" role="img" aria-label="Ledger Pro">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB857"/><stop offset="1" stop-color="#FF6F1F"/></linearGradient></defs>
+<rect x="2" y="2" width="60" height="60" rx="16" fill="url(#g)"/>
+<path d="M32 9C28 18 23.5 25 18 29.500C23 34 25.500 38.500 25.500 43H38.500C38.500 38.500 41 34 46 29.500C40.500 25 36 18 32 9Z" fill="#fff"/>
+<path d="M32 13V27" stroke="#FF8A2B" stroke-width="2.200" stroke-linecap="round"/><circle cx="32" cy="29.500" r="3.400" fill="#FF8A2B"/>
+<path d="M26.500 48H37.500M22.500 54H41.500" stroke="#fff" stroke-width="3.600" stroke-linecap="round"/>
+<g fill="none" stroke="#092C4C" stroke-width="5.600" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(77.0 14)" d="M0 0V20H12"/><path transform="translate(97.6 14)" d="M12.500 0H0V20H12.500M0 10H11"/><path transform="translate(118.7 14)" d="M0 0H5A10 10 0 0 1 5 20H0Z"/><path transform="translate(142.3 14)" d="M16.200 2.900A9.500 10 0 1 0 19 10.800H11.500"/><path transform="translate(169.9 14)" d="M12.500 0H0V20H12.500M0 10H11"/><path transform="translate(191.0 14)" d="M0 20V0H7.500A6 6 0 0 1 7.500 12H0M7 12L13.500 20"/></g>
+<g fill="none" stroke="#F47A12" stroke-width="5.600" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(217.3 14)" d="M0 20V0H7.500A6.300 6.300 0 0 1 7.500 12.600H0"/><path transform="translate(239.7 14)" d="M0 20V0H7.500A6 6 0 0 1 7.500 12H0M7 12L13.500 20"/><path transform="translate(262.0 14)" d="M9.500 0A9.500 10 0 1 0 9.500 20A9.500 10 0 1 0 9.500 0Z"/></g>
+<text x="74.500" y="55" textLength="209.3" lengthAdjust="spacing" font-family="Nunito,'Segoe UI',Arial,sans-serif" font-size="14.5" font-weight="600" fill="#5B6670">Accounting &amp; Auditing</text>
+</svg>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings - LedgerPro guide</title>
+<meta name="description" content="Users, bill design, stickers, backup and updates.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<header><div class="wrap">
+<a href="index.html"><img src="assets/ledgerpro-light.svg" alt="LedgerPro guide"></a>
+<nav><a href="https://help.ledger.in.net/">Newest guide on the website</a></nav>
+<a class="button" href="/">←&nbsp;Dashboard</a>
+</div></header>
+<div class="wrap page">
+<aside>
+<label for="search">Search the guide</label>
+<input id="search" type="search" placeholder="For example: cancel a bill" autocomplete="off">
+<ul id="found" hidden></ul>
+<details open><summary>All topics</summary><ul class="menu"><li><a href="start.html">Getting started</a></li><li><a href="billing.html">Billing</a></li><li><a href="items.html">Items and tax</a></li><li><a href="purchases.html">Purchases</a></li><li><a href="stock.html">Stock</a></li><li><a href="suppliers.html">Suppliers</a></li><li><a href="customers.html">Customers and points</a></li><li><a href="staff.html">Staff</a></li><li><a href="money.html">Expenses and bank</a></li><li><a href="reports.html">Reports</a></li><li><a href="settings.html" aria-current=page>Settings</a></li></ul></details>
+</aside>
+<main>
+<h1>Settings</h1><p class="about">Users, bill design, stickers, backup and updates.</p><p class="who"><b>Who can use this:</b> Only the Super Admin sees these pages.</p><ul class="toc"><li><a href="#users">Users and access</a></li><li><a href="#permission">Position Permission</a></li><li><a href="#bill-design">Bill design</a></li><li><a href="#printer">Printer</a></li><li><a href="#stickers">Stickers</a></li><li><a href="#general-setting">General Setting</a></li><li><a href="#staff-and-customer-settings">Staff and customer settings</a></li><li><a href="#backup">Backup</a></li><li><a href="#backup-copy">A second copy of the backups</a></li><li><a href="#restore">Restore a backup</a></li><li><a href="#online-sync">Online sync</a></li><li><a href="#update">Update</a></li><li><a href="#shops">Shops</a></li><li><a href="#about">About</a></li><li><a href="#tasks">Tasks</a></li></ul><section id="users"><h2>Users and access</h2>
+<p>Open <b>Settings → User Setting</b> and click <b>Add Users</b>. The position decides which pages the user can open. At first it is like this:</p>
+<div class="scroll"><table><tr><th>Position</th><th>What they can open</th></tr>
+<tr><td>Super Admin</td><td>Everything, in all shops</td></tr>
+<tr><td>Administrator</td><td>All shops, without settings, reports and bank. Of the salary pages only Salary Summary, without changing an advance</td></tr>
+<tr><td>Billing</td><td>Only the billing pages of their shop</td></tr>
+<tr><td>Purchase Entry</td><td>Dashboard, purchases, purchase statement, supplier account, upcoming payments, leave booking and tasks</td></tr>
+<tr><td>Customer Care</td><td>Only the customer points pages</td></tr>
+<tr><td>Auditor</td><td>GST, sale and purchase statements, and tasks</td></tr></table></div>
+<p>You can change this for your shop, see <a href="#permission">Position Permission</a>.</p>
+<figure><a href="pictures/user-add.png"><img src="pictures/user-add.png" width="1280" height="900" alt="A new user" loading="lazy"></a><figcaption>A new user</figcaption></figure>
+<div class="scroll"><table><tr><th>Option</th><th>Meaning</th></tr>
+<tr><td>Bill</td><td>The bill of this user. <b>Default of the shop</b> follows the design set in <b>Bill Design</b>.</td></tr>
+<tr><td>IP Address</td><td>Empty: the user can work on every computer. With an address, for example 192.168.1.20: only on that computer. Set a fixed address for it in your router. Super Admin is never limited.</td></tr>
+<tr><td>Preferred Printer Name</td><td>Only shown without the newest LedgerPro app: the name of the bill printer in Windows. See <b>Printer</b> below.</td></tr>
+<tr><td>Windows Silent Printing</td><td>Only shown without the newest LedgerPro app: prints without the Windows print window. See <b>Printer</b> below.</td></tr>
+<tr><td>Windows Print QR Code</td><td>Prints the QR code for customer points. Not shown once the QR code is switched for the whole shop in <b>Bill Design</b></td></tr>
+<tr><td>POS Statement Restriction</td><td>Hides the expected cash from the cashier until the day is closed</td></tr>
+<tr><td>Status</td><td>Switch off to stop a login</td></tr></table></div></section>
+<section id="permission"><h2>Position Permission</h2>
+<p><b>Settings → Position Permission</b> has a tick for every page and every position. Without a tick, the page is not in the menu, and it does not open when its address is typed either.</p>
+<figure><a href="pictures/position-permission.png"><img src="pictures/position-permission.png" width="1280" height="760" alt="Pages on the left, positions at the top" loading="lazy"></a><figcaption>Pages on the left, positions at the top</figcaption></figure>
+<ul><li>The tick beside a heading, for example <b>Staff</b>, is for all pages below it.</li>
+<li>Changing an expense, a staff credit or a payment and deleting a leave have ticks of their own. Without them the user can only look.</li>
+<li>Click <b>Save</b>. It works from the next page the user opens, in all shops.</li>
+<li><b>Standard ticks</b> brings back the ticks of the beginning. Click <b>Save</b> after it.</li></ul>
+<p>Company, User Setting, Position Permission, Backup, Update and Subscription always stay with the Super Admin.</p></section>
+<section id="bill-design"><h2>Bill design</h2>
+<p><b>Settings → Bill Design</b> has 11 ready designs for 3 inch paper. Change the font, thickness and size, or click <b>Copy as new</b> to make your own. <b>Print</b> prints a sample; choose the printer from the list.</p>
+<p>The design with the green <b>Default</b> mark is printed for the whole shop. At first it is Classic. Click <b>Set default</b> on another one to print that from the next bill. If one user needs another bill, choose it for that user in <b>Settings → User Setting</b>.</p>
+<p><b>Change</b> opens one page with everything that is on the paper: shop name, address, last lines, font, columns, GST, lines, QR code and words. The bill beside it changes while you type. Nothing is kept until you click <b>Save</b>.</p>
+<p>GST has two choices of its own: <b>GST under each item</b>, and <b>GST at the end</b> of the bill. Choose <b>Do not show</b> to leave one out. A shop without a GST number never has GST on the bill.</p>
+<p><b>Silent Print</b> has two modes for each design:</p>
+<ul>
+<li><b>Letter mode</b> prints the printer's own letters. They are very sharp, but always in the same font and without boxes. New designs start with this mode.</li>
+<li><b>Picture mode</b> prints the bill as you see it on the page, with your font and boxes.</li>
+</ul>
+<p>A bill with Tamil always uses Picture mode. Windows printing is the same in both modes.</p>
+<figure><a href="pictures/bill-design.png"><img src="pictures/bill-design.png" width="1280" height="760" alt="Some of the bill designs" loading="lazy"></a><figcaption>Some of the bill designs</figcaption></figure>
+<p>The words of the bill are at the top of the same page. <b>First lines of every bill</b> has the shop name, address, phone and GST number; <b>Last lines of every bill</b> has the text at the end, for example THANK YOU! VISIT AGAIN! Both are the same for all designs. Lines you do not change still follow the <b>Company</b> page.</p>
+<p><b>QR code on the bill</b>, at the top of the page, switches the QR code on or off for the whole shop. Customer points are added by scanning it.</p></section>
+<section id="printer"><h2>Printer</h2>
+<p>Open <b>POS</b>. At the top of the LedgerPro window, choose the <b>printer</b> of this computer. Every bill made on this computer is then printed there. LedgerPro asks before the printer is changed later.</p>
+<p><b>Silent Print</b> beside it: on prints the bill at once, off opens the Windows print window, where you choose the printer yourself. LedgerPro asks before it is switched.</p>
+<p>Both are saved for this computer, not for the user. Until you use them, bills are printed as before.</p>
+<p>If you do not see them on the POS page, open the newest LedgerPro Setup once on that computer.</p>
+<p>When a bill is not printed, a message tells why. The bill is saved. Click <b>Print with Windows</b> to print it in the usual Windows way.</p></section>
+<section id="stickers"><h2>Stickers</h2>
+<p>In <b>Settings → Sticker Setting</b> you save the print code of your label printer. Words in brackets, such as <b>[BARCODE]</b>, <b>[INVENTORY]</b> and <b>[PRICE]</b>, are replaced with the details of each item. The full list is on the page. The <b>Price Code</b> page changes the buy price into secret letters, for the word <b>[PRICE_CODE]</b>.</p></section>
+<section id="general-setting"><h2>General Setting</h2>
+<ul><li><b>Round Off</b>: up to this many paise the bill is rounded down, above it is rounded up.</li>
+<li><b>Auto Screen Lock</b>: asks for the password when nobody uses the program for some minutes.</li>
+<li><b>SMS</b> and <b>WhatsApp</b>: the details of your own SMS or AiSensy account.</li></ul></section>
+<section id="staff-and-customer-settings"><h2>Staff and customer settings</h2>
+<p><b>Settings → Staff Setting</b> has the monthly holidays, the fingerprint device, and the rules for leave and sales incentive. <b>Settings → Customer Setting</b> has the amount for one point, the smallest number of points for a gift, and after how many days a customer becomes inactive.</p></section>
+<section id="backup"><h2>Backup</h2>
+<p>LedgerPro makes backups by itself on the main computer, every 2 hours while it runs. You can go on making bills. Open <b>Settings → Backup &amp; Restore</b> to change it:</p>
+<ul>
+<li><b>Back up every</b> 1, 2, 3, 6, 12 or 24 hours.</li>
+<li><b>Keep backups for</b> 7, 15 or 30 days or 1 year. All of the last 2 days stay, then one a day, and for a year one a month. Backups you make yourself with <b>Back up now</b> are never deleted.</li>
+<li><b>Folder on the main computer</b>: choose another disk than the one with Windows, when there is one.</li>
+</ul>
+<p><b>Backup files</b> shows the backups on the main computer. When there are copies elsewhere, click <b>Network computer</b> or <b>Google Drive</b> to see those. To free space, click <b>Delete</b> beside an old backup. Only the one in this place is deleted, and never the newest.</p>
+<p>When a backup does not work, the Super Admin sees a red <b>Backup</b> button at the top of every page. <b>Help → About</b> shows the last backup.</p></section>
+<section id="backup-copy"><h2>A second copy of the backups</h2>
+<p>A backup on the main computer does not help when that computer breaks down or is stolen. So keep a copy somewhere else.</p>
+<p><b>On another computer of the shop:</b></p>
+<ol>
+<li>On that computer, make a folder, such as <b>LedgerPro Backup</b>. Right-click it → <b>Properties → Sharing → Share</b>, and allow <b>Read/Write</b>.</li>
+<li>In LedgerPro, choose <b>This computer and a network computer</b>, click <b>Choose</b>, then the computer and the folder. If it is not in the list, type it, such as <b>\\COUNTER-2\LedgerPro Backup</b>.</li>
+<li>Click <b>Save</b>. LedgerPro tries the folder and tells you when it cannot write there.</li>
+</ol>
+<p>When that computer is switched off, the backups wait on the main computer and are copied when it is back.</p>
+<p><b>In Google Drive:</b></p>
+<ol>
+<li>Make a Google account only for the backups and switch on <b>2-Step Verification</b>. A backup holds all data of the shop.</li>
+<li>Install <b>Google Drive for desktop</b> on the main computer and sign in with that account. The other computers do not need it.</li>
+<li>In Google Drive, make a folder, such as <b>LedgerPro</b>.</li>
+<li>In LedgerPro, switch on <b>Automatic backup to Google Drive</b>, click <b>Choose</b>, open the folder, click <b>Use this folder</b> and <b>Save</b>.</li>
+</ol>
+<p>The newest backup is copied after 9 in the evening, every day or every 2 days. A free account has 15 GB, and Google counts deleted files for 30 more days. So <b>Every 2 days</b> is right for most shops.</p></section>
+<section id="restore"><h2>Restore a backup</h2>
+<p>Open <b>Settings → Backup &amp; Restore</b>, choose the file under <b>Restore a backup</b> and click <b>Restore</b>. It can be a .zip or a .sql file.</p>
+<p class="note"><b>Restore</b> replaces everything in LedgerPro with the data in the file. Bills made after that backup are gone. Make a new backup before you restore an old one.</p></section>
+<section id="online-sync"><h2>Online sync</h2>
+<p>Only for shops that have an online copy of their data. LedgerPro works without internet; when there is internet, the main computer sends new bills online and fetches what was changed there.</p>
+<ol>
+<li>Open <b>Settings → General Setting</b> and go to <b>Remote Database Configuration</b>.</li>
+<li>Paste the <b>Remote Database URL</b> you got from us. It contains a password, so do not show it to anybody.</li>
+<li><b>Sync every (minutes)</b>: how often. 10 is a good start.</li>
+<li>Set <b>Online sync</b> to <b>Enable</b> and click <b>Save</b>. LedgerPro tries the address and tells you if it does not work.</li>
+</ol>
+<div class="scroll"><table>
+<tr><th>Light in the top bar</th><th>What it means</th></tr>
+<tr><td>Green</td><td>Everything is online. The time is that of the last sync.</td></tr>
+<tr><td>Yellow</td><td>A sync is running, or the last try did not work and is tried again.</td></tr>
+<tr><td>Red</td><td>Nothing was synced for a long time. Check the internet, and that the main computer is on.</td></tr>
+</table></div>
+<p>Click the light to open <b>About</b>, which tells the reason. Billing goes on in every case; the bills are sent later.</p>
+<p class="note">Switch the sync off before you <b>restore</b> an old backup, and ask us before you switch it on again.</p></section>
+<section id="update"><h2>Update</h2>
+<p>LedgerPro updates by itself when the newest Setup (1.0.3 or later) was opened once on every computer, first on the main computer. The main computer downloads a new version while you work. The next time you start LedgerPro, it makes a backup and installs it. Please wait until the progress bar is finished, and do not turn off the computer. The other computers wait and then update too.</p>
+<p>Do you not want to wait? Open <b>Help → Check Update</b> and click <b>Update Now</b>. Billing can go on during the download, and LedgerPro restarts for less than a minute at the end. If the main computer is never switched off, use this button, or restart it now and then.</p>
+<p>New things are listed on <a href="https://ledger.in.net/updates/">What's new</a>.</p></section>
+<section id="shops"><h2>Shops</h2>
+<p>Add another shop in <b>Account → Company</b>. The Super Admin and Administrators change the shop at the top of the page. Other users only see their own shop.</p></section>
+<section id="about"><h2>About</h2>
+<p><b>Help → About</b> shows the versions, the licence, and the computer: Windows, processor, memory, disk and printer. On another computer of the shop you see the main computer too. Every user can open it, also from the menu under the user name.</p>
+<p>When something does not work, click <b>Copy details</b> and send them to us. There is no password in them.</p>
+<p>The versions are also at the top of the LedgerPro window.</p></section>
+<section id="tasks"><h2>Tasks</h2>
+<p><b>Tools → Todo Task</b> keeps reminders such as rent or electricity. A task can repeat every day, week, month or year. When you tick it, the next one is made by itself.</p></section><div class="near"><a href="reports.html">← Reports</a></div>
+</main>
+</div>
+<script src="assets/guide.js"></script>
+</body>
+</html>

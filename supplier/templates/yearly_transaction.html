@@ -1,0 +1,88 @@
+{% extends 'layouts2/main.html' %}
+{% load custom_filters %}
+
+{% block content %}
+<style>
+    #yearlyTable .amount { text-align: right; font-variant-numeric: tabular-nums; }
+    #yearlyTable .strong td { font-weight: 700; }
+    #yearlyTable tbody td.waiting { color: #b45309; }
+    [data-layout-mode=dark_mode] #yearlyTable tbody td.waiting { color: #ffb36b; }
+    .year-choice { display: flex; align-items: center; gap: 10px; margin: 0; white-space: nowrap; }
+    /* The theme hides the arrow in dark mode, so use the browser's own */
+    .year-choice select { width: 130px; appearance: auto; background-image: none; padding-right: 8px; }
+</style>
+
+{% include 'supplier_account_header.html' %}
+
+<div class="card mb-4">
+    <div class="card-body">
+        {% if years %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h4 class="card-title mb-0">{{ supplier.supplier_name }}</h4>
+            <form method="GET">
+                <label class="year-choice">Year (April to March):
+                    <select name="year" class="form-select" onchange="this.form.submit()">
+                        {% for choice in years %}
+                        <option value="{{ choice.value }}" {% if choice.value == year %}selected{% endif %}>{{ choice.label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table" id="yearlyTable">
+                <thead>
+                    <tr>
+                        <th>Month-Year</th>
+                        <th class="amount">Purchase</th>
+                        <th class="amount">Payment</th>
+                        <th class="amount">Uncleared Payment</th>
+                        <th class="amount">Balance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Opening balance</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td class="amount">{{ opening|intcomma_indian }}</td>
+                    </tr>
+                    {% for row in months %}
+                    <tr>
+                        <td>{{ row.month|date:"M-Y" }}</td>
+                        <td class="amount">{% if row.purchase %}{{ row.purchase|intcomma_indian }}{% else %}–{% endif %}</td>
+                        <td class="amount">{% if row.payment %}{{ row.payment|intcomma_indian }}{% else %}–{% endif %}</td>
+                        <td class="amount waiting">{% if row.uncleared %}{{ row.uncleared|intcomma_indian }}{% else %}–{% endif %}</td>
+                        <td class="amount">{{ row.balance|intcomma_indian }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="strong">
+                        <td>Total</td>
+                        <td class="amount">{{ total.purchase|intcomma_indian }}</td>
+                        <td class="amount">{{ total.payment|intcomma_indian }}</td>
+                        <td class="amount waiting">{{ total.uncleared|intcomma_indian }}</td>
+                        <td class="amount">{{ closing|intcomma_indian }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="mt-3 mb-0">Uncleared Payment is the part of Payment that is not cleared or verified by the bank yet, with post-dated payments.</p>
+        {% else %}
+        <p class="text-center mb-0">No purchases or payments for {{ supplier.supplier_name }} yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock content %}
+
+{% block footer %}
+<script>
+    $("#select_supplier").select2({ placeholder: "Select a Supplier", dir: "ltr" }).on("change", function () {
+        if (this.value) {
+            window.location.href = "{% url 'yearly_transaction' '00000000-0000-0000-0000-000000000000' %}"
+                .replace("00000000-0000-0000-0000-000000000000", this.value);
+        }
+    });
+</script>
+{% endblock footer %}
