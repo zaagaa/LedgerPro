@@ -1,0 +1,272 @@
+{% extends 'layouts2/main.html' %}
+{% block content %}
+<style>
+.dn-page { max-width: 1500px; }
+.dn-page td { vertical-align: middle; }
+.dn-page td input { min-width: 80px; }
+.dn-page .dn-what { min-width: 220px; }
+.dn-find { position: relative; }
+.dn-list { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; max-height: 300px; overflow-y: auto; box-shadow: 0 8px 20px rgba(0,0,0,.15); }
+.dn-list button { text-align: left; }
+.dn-sums { max-width: 340px; margin-left: auto; }
+.dn-sums div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; }
+.dn-total { font-size: 22px; font-weight: 700; border-top: 1px solid #ccc; }
+</style>
+<form class="dn-page" id="dn_form" autocomplete="off">
+{% csrf_token %}
+<input type="hidden" name="id" value="{{ note.id|default:'' }}"><input type="hidden" name="new_id" value="{{ new_id }}">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="page-title mb-0">{% if note %}Debit Note {{ number }}{% else %}New Debit Note{% endif %}</h4>
+    <a href="{% url 'debit_notes' %}" class="btn btn-outline-secondary">All debit notes</a>
+</div>
+<div class="card"><div class="card-body"><div class="row g-3">
+    <div class="col-md-5"><label class="form-label" for="dn_supplier">Supplier</label>
+        <select class="form-select" id="dn_supplier" name="supplier"><option value="">Choose the supplier, or scan a barcode below</option>{% for one in suppliers %}<option value="{{ one.id }}" {% if one.id == note.supplier_id %}selected{% endif %}>{{ one.supplier_name }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label" for="dn_date">Date</label><input class="form-control" type="date" id="dn_date" name="date" max="{{ today|date:'Y-m-d' }}" value="{% if note %}{{ note.date|date:'Y-m-d' }}{% else %}{{ today|date:'Y-m-d' }}{% endif %}" required></div>
+    <div class="col-md-4"><label class="form-label" for="dn_reason">Reason</label><input class="form-control" id="dn_reason" name="reason" value="{{ note.reason }}" maxlength="300" list="dn_reasons"><datalist id="dn_reasons"><option value="Damaged"><option value="Wrong goods"><option value="Not as ordered"><option value="Old stock, not sold"><option value="Price difference"></datalist></div>
+</div></div></div>
+
+<div class="card"><div class="card-body">
+    <h5 class="mb-3">Items</h5>
+    <div class="row g-3 mb-3">
+        <div class="col-lg-5"><label class="form-label" for="dn_bill">From a purchase bill</label><select class="form-select" id="dn_bill" disabled><option value="">Choose the supplier first</option></select></div>
+        <div class="col-lg-5 dn-find"><label class="form-label" for="dn_add">Scan a barcode, or type the name of an item</label><input class="form-control" id="dn_add" placeholder="Barcode or item"><div class="list-group dn-list" id="dn_found"></div></div>
+        <div class="col-lg-2 d-flex align-items-end"><button type="button" class="btn btn-outline-primary w-100" id="dn_blank" title="For old goods without a barcode and without a bill">+ Without bill</button></div>
+    </div>
+    <div class="border rounded p-3 mb-3" id="dn_bill_box" hidden>
+        <div class="d-flex justify-content-between align-items-center mb-2"><b id="dn_bill_name"></b><button type="button" class="btn btn-sm btn-outline-secondary" id="dn_bill_close">Close</button></div>
+        <div class="table-responsive" style="max-height: 340px"><table class="table table-sm mb-2"><thead><tr><th>Barcode</th><th>Item</th><th class="text-end">Bought</th><th class="text-end">In stock</th><th class="text-end">Can go back</th><th class="text-end">Price</th><th style="width: 110px">Return</th></tr></thead><tbody id="dn_bill_items"></tbody></table></div>
+        <button type="button" class="btn btn-sm btn-outline-primary" id="dn_bill_whole">All that is in stock</button>
+        <button type="button" class="btn btn-sm btn-primary" id="dn_bill_take">Add to the debit note</button>
+    </div>
+    <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>No</th><th>Barcode</th><th>Item</th><th>Purchase bill</th><th>HSN</th><th>GST %</th><th>Qty</th><th>Price without GST</th><th class="text-end">Amount</th><th></th></tr></thead>
+        <tbody id="dn_lines"></tbody>
+    </table></div>
+    <p class="text-center text-muted py-3 mb-0" id="dn_empty">Add the first item above.</p>
+    <div class="dn-sums mt-3">
+        <div><span>Taxable amount</span><span data-sum="taxable">0.00</span></div>
+        <div data-here><span>CGST</span><span data-sum="cgst">0.00</span></div><div data-here><span>SGST</span><span data-sum="sgst">0.00</span></div>
+        <div data-there hidden><span>IGST</span><span data-sum="igst">0.00</span></div>
+        <div><span>Round off</span><input class="form-control form-control-sm text-end" style="width: 110px" name="round_off" id="dn_round" value="{{ round_off }}" inputmode="decimal" aria-label="Round off"></div>
+        <div class="dn-total"><span>Total</span><span>₹<span data-sum="total">0.00</span></span></div>
+    </div>
+    {% if target %}<div class="alert alert-info mt-3 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2" id="dn_target" data-target="{{ target }}"><span id="dn_target_says"></span><button type="button" class="btn btn-sm btn-primary" id="dn_fit">Change all prices alike to match</button></div>{% endif %}
+    <div class="text-danger text-end mt-2" id="dn_error" role="alert"></div>
+    <div class="text-end mt-2"><button class="btn btn-primary" id="dn_save">Save Debit Note</button></div>
+    <p class="text-muted text-end mt-2 mb-0">Goods with a barcode leave the stock. The total is taken off in the supplier account.</p>
+</div></div>
+</form>
+
+<template id="dn_line"><tr>
+    <td data-no></td><td class="text-nowrap" data-barcode></td>
+    <td><input type="hidden" name="stock_id[]"><input class="form-control form-control-sm dn-what" name="description[]" maxlength="200" aria-label="Item"></td>
+    <td><input class="form-control form-control-sm" style="min-width: 150px" name="bill[]" maxlength="60" aria-label="Purchase bill"></td>
+    <td><input class="form-control form-control-sm" name="tax_code[]" inputmode="numeric" maxlength="8" list="dn_codes" aria-label="HSN code"></td>
+    <td><input class="form-control form-control-sm" name="tax_rate[]" inputmode="decimal" aria-label="GST in percent"></td>
+    <td><input class="form-control form-control-sm" name="qty[]" inputmode="decimal" aria-label="Quantity"><small class="text-danger" data-few></small></td>
+    <td><input class="form-control form-control-sm" name="price[]" inputmode="decimal" aria-label="Price without GST"></td>
+    <td class="text-end" data-amount></td>
+    <td><button type="button" class="btn btn-sm btn-outline-danger" data-remove aria-label="Remove">✕</button></td>
+</tr></template>
+<datalist id="dn_codes">{% for code, rate in codes.items %}<option value="{{ code }}">{{ rate }}%</option>{% endfor %}</datalist>
+{{ codes|json_script:"dn_rates" }}
+{{ lines|json_script:"dn_first" }}
+{% endblock %}
+
+{% block footer %}
+<script>
+(function () {
+    const $id = id => document.getElementById(id), form = $id("dn_form"), lines = $id("dn_lines"), supplier = $id("dn_supplier"), bill = $id("dn_bill");
+    const rates = JSON.parse($id("dn_rates").textContent), help = "{% url 'debit_note_items' %}";
+    let changed = false, turn = 0, timer, items = [], asked = 0, loading = true, last = { total: 0, exact: 0 };
+    const error = text => { $id("dn_error").textContent = text || ""; };
+    const num = text => Number(String(text).replaceAll(",", "")) || 0;
+    const money = value => value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    async function ask(values) {
+        const more = new URLSearchParams({ but: form.elements.id.value, ...values });
+        try { return (await (await fetch(help + "?" + more)).json()).results; } catch { error("No answer. Please check the connection."); return []; }
+    }
+
+    // ---- The lines ----
+    function add(item, qty) {
+        for (const row of lines.rows) if (item.stock_id && row.querySelector("[name='stock_id[]']").value === item.stock_id) {
+            const field = row.querySelector("[name='qty[]']");
+            field.value = num(field.value) + num(qty);
+            return count();
+        }
+        const row = $id("dn_line").content.firstElementChild.cloneNode(true), input = name => row.querySelector(`[name='${name}[]']`);
+        for (const name of ["stock_id", "description", "bill", "tax_code", "tax_rate", "price"]) input(name).value = item[name] || "";
+        input("qty").value = qty || "";
+        row.querySelector("[data-barcode]").textContent = item.barcode || "";
+        row.dataset.left = item.stock_id ? item.left : "";
+        if (item.stock_id) for (const name of ["description", "bill", "tax_code", "tax_rate"]) {
+            input(name).readOnly = true;  // they belong to the barcode
+            input(name).tabIndex = -1;
+            input(name).classList.add("border-0");
+        }
+        input("tax_code").addEventListener("input", () => { const rate = rates[input("tax_code").value]; if (rate !== undefined) input("tax_rate").value = rate; });
+        row.querySelector("[data-remove]").addEventListener("click", () => { row.remove(); changed = true; count(); });
+        lines.append(row);
+        if (!loading) count();
+        return row;
+    }
+    async function count() {
+        const mine = ++turn;
+        [...lines.rows].forEach((row, i) => {
+            const value = name => num(row.querySelector(`[name='${name}[]']`).value);
+            row.querySelector("[data-no]").textContent = i + 1;
+            row.querySelector("[data-amount]").textContent = money(value("qty") * value("price"));
+            // The count in the program can be wrong, so this only warns
+            row.querySelector("[data-few]").textContent = row.dataset.left !== "" && value("qty") > num(row.dataset.left) ? "In stock: " + row.dataset.left : "";
+        });
+        $id("dn_empty").hidden = lines.rows.length > 0;
+        let sums = { taxable: "0.00", cgst: "0.00", sgst: "0.00", igst: "0.00", round_off: "0.00", total: "0.00" };
+        error();
+        if (lines.rows.length) {
+            let answer;
+            try { answer = await (await fetch("{% url 'debit_note_sums' %}", { method: "POST", body: new FormData(form) })).json(); } catch { answer = { error: "No answer. Please check the connection." }; }
+            if (mine !== turn) return;
+            if (answer.error) error(answer.error); else sums = answer;
+        }
+        document.querySelectorAll("[data-sum]").forEach(one => { one.textContent = sums[one.dataset.sum]; });
+        $id("dn_round").placeholder = sums.round_off;
+        last = { total: num(sums.total), exact: Math.round((num(sums.total) - num(sums.round_off)) * 100) / 100 };
+        near();
+        document.querySelectorAll("[data-here]").forEach(one => { one.style.display = sums.other_state ? "none" : ""; });
+        document.querySelectorAll("[data-there]").forEach(one => { one.hidden = !sums.other_state; one.style.display = sums.other_state ? "" : "none"; });
+    }
+    form.addEventListener("input", event => {
+        if (["dn_add", "dn_bill"].includes(event.target.id) || event.target.closest("#dn_bill_box")) return;
+        changed = true;
+        clearTimeout(timer);
+        timer = setTimeout(count, 250);
+    });
+
+    // ---- The same amount as the credit note of the supplier ----
+    function near() {
+        if (!$id("dn_target")) return;
+        const wanted = num($id("dn_target").dataset.target), off = Math.round((last.total - wanted) * 100) / 100;
+        $id("dn_target_says").textContent = `Their credit note: ₹${money(wanted)}. ` + (off ? `This debit note is ₹${money(Math.abs(off))} ${off > 0 ? "more" : "less"}. Change the quantity or the price.` : "✓ The same amount.");
+        $id("dn_fit").hidden = !off || !last.total;
+    }
+    $id("dn_fit")?.addEventListener("click", async () => {
+        if (!last.exact) await count();
+        if (!last.exact) return;
+        const wanted = num($id("dn_target").dataset.target), ratio = wanted / last.exact;
+        $id("dn_round").value = "";
+        lines.querySelectorAll("[name='price[]']").forEach(field => { field.value = Math.round(num(field.value) * ratio * 100) / 100; });
+        changed = true;
+        await count();
+        // What is left are paise, or a few rupees when there are many pieces
+        const rest = Math.round((wanted - last.exact) * 100) / 100;
+        if (Math.abs(rest) <= 10) { $id("dn_round").value = rest; await count(); }
+    });
+
+    // ---- Bills of the supplier ----
+    async function bills() {
+        $id("dn_bill_box").hidden = true;
+        const wanted = supplier.value, found = wanted ? await ask({ supplier: wanted }) : [];
+        if (wanted !== supplier.value) return;
+        const first = new Option(wanted ? found.length ? "Choose a bill" : "No bill of this supplier" : "Choose the supplier first", "");
+        bill.replaceChildren(first, ...found.map(one => new Option(one.name + "  ₹" + one.amount, one.id)));
+        bill.disabled = !found.length;
+    }
+    $(supplier).select2({ width: "100%" }).on("change", () => { bills(); count(); });
+    bill.addEventListener("change", async () => {
+        $id("dn_bill_box").hidden = true;
+        if (!bill.value) return;
+        const wanted = bill.value;
+        items = await ask({ bill: wanted });
+        if (wanted !== bill.value) return;
+        $id("dn_bill_name").textContent = "Bill " + bill.selectedOptions[0].textContent;
+        $id("dn_bill_items").replaceChildren(...items.map(item => {
+            const row = document.createElement("tr");
+            for (const [name, right] of [["barcode"], ["description"], ["bought", 1], ["left", 1], ["can", 1], ["price", 1]]) {
+                const cell = row.insertCell();
+                cell.textContent = item[name];
+                if (right) cell.className = "text-end";
+            }
+            const input = document.createElement("input");
+            Object.assign(input, { className: "form-control form-control-sm", inputMode: "decimal", disabled: !num(item.can) });
+            input.setAttribute("aria-label", "Return of " + item.description);
+            row.insertCell().append(input);
+            return row;
+        }));
+        $id("dn_bill_box").hidden = false;
+    });
+    const fields = () => [...$id("dn_bill_items").querySelectorAll("input")];
+    $id("dn_bill_close").addEventListener("click", () => { $id("dn_bill_box").hidden = true; bill.value = ""; });
+    $id("dn_bill_whole").addEventListener("click", () => fields().forEach((field, i) => { const most = Math.min(num(items[i].left), num(items[i].can)); field.value = most > 0 ? most : ""; }));
+    $id("dn_bill_take").addEventListener("click", () => {
+        fields().forEach((field, i) => { if (num(field.value) > 0) { add(items[i], field.value); changed = true; } });
+        $id("dn_bill_box").hidden = true;
+        bill.value = "";
+    });
+
+    // ---- Barcode or name ----
+    const search = $id("dn_add"), list = $id("dn_found");
+    const close = () => { asked++; list.replaceChildren(); };
+    function take(item) {
+        close();
+        search.value = "";
+        changed = true;
+        if (!supplier.value) $(supplier).val(item.supplier_id).trigger("change");
+        else if (supplier.value !== item.supplier_id) return error(item.description + " (" + item.barcode + ") was bought from " + (item.supplier || "another supplier") + ".");
+        add(item, 1);
+        search.focus();
+    }
+    async function look() {
+        const q = search.value.trim(), mine = ++asked;
+        if (!q) { close(); return []; }
+        const found = await ask({ supplier: supplier.value, q });
+        if (mine !== asked) return null;
+        list.replaceChildren(...found.map(item => {
+            const button = document.createElement("button");
+            Object.assign(button, { type: "button", className: "list-group-item list-group-item-action", textContent: `${item.description}  (${item.barcode})  bill ${item.bill || "-"}  in stock ${item.left}  ₹${item.price}` });
+            button.addEventListener("click", () => take(item));
+            return button;
+        }));
+        return found;
+    }
+    let wait;
+    search.addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(look, 200); });
+    search.addEventListener("keydown", async event => {
+        if (event.key === "Escape") close();
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        clearTimeout(wait);
+        const typed = search.value.trim(), found = await look();
+        if (!found || !typed) return;
+        const exact = found.find(item => item.barcode === typed) || (found.length === 1 ? found[0] : null);
+        if (exact) take(exact);
+        else if (!found.length) error(supplier.value || /^\d+$/.test(typed) ? "No item found for " + typed + ". Use + Without bill to type it by hand." : "Please choose the supplier first, or scan a barcode.");
+    });
+    document.addEventListener("click", event => { if (!event.target.closest(".dn-find")) close(); });
+    $id("dn_blank").addEventListener("click", () => { changed = true; add({ description: search.value.trim() }, 1).querySelector("[name='description[]']").focus(); search.value = ""; close(); });
+
+    // ---- Enter goes to the next field, and saving ----
+    form.addEventListener("keydown", event => {
+        if (event.key !== "Enter" || event.defaultPrevented || event.target.tagName !== "INPUT") return;
+        event.preventDefault();
+        const box = event.target.closest("#dn_bill_box") || event.target.closest("#dn_lines") || form;
+        const all = [...box.querySelectorAll("input")].filter(one => one.offsetParent && !one.disabled && !one.readOnly && one.type !== "hidden");
+        (all[all.indexOf(event.target) + 1] || search).focus();
+    });
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        $id("dn_save").disabled = true;
+        let answer;
+        try { answer = await (await fetch("{% url 'debit_note_save' %}", { method: "POST", body: new FormData(form) })).json(); } catch { answer = { error: "This was not saved. Please try again." }; }
+        if (answer.error) { error(answer.error); $id("dn_save").disabled = false; return; }
+        changed = false;
+        location.href = answer.page;
+    });
+    window.addEventListener("beforeunload", event => { if (changed) event.preventDefault(); });
+
+    JSON.parse($id("dn_first").textContent).forEach(line => add(line, line.qty));
+    loading = false;
+    count().then(() => { if (supplier.value) bills(); });  // one question after the other
+})();
+</script>
+{% endblock footer %}

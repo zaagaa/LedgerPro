@@ -1,0 +1,574 @@
+{% extends 'layouts2/main.html' %}
+{% block content %}
+<style>
+.es-page { max-width: 1500px; }
+.es-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.es-find { position: relative; }
+.es-capitals:not(:placeholder-shown) { text-transform: uppercase; }
+.es-list { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; max-height: 300px; overflow-y: auto; box-shadow: 0 8px 20px rgba(0,0,0,.15); }
+.es-list button { text-align: left; }
+.es-items .es-list { position: fixed; right: auto; top: auto; left: auto; }  /* the table would cut it off */
+.es-items .es-wide { width: 42%; }
+.es-name { border: 0; background: none; padding: 0 4px; color: inherit; opacity: .6; }
+.es-break { max-width: 620px; font-size: 13px; }
+.es-break td, .es-break th { padding: 4px 8px; }
+.es-items input { min-width: 84px; }
+.es-items .es-what { min-width: 240px; }
+.es-items td { vertical-align: middle; padding: 6px; }
+.es-sums { max-width: 380px; margin-left: auto; }
+.es-sums div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; }
+.es-total { font-size: 22px; font-weight: 700; border-top: 1px solid #ccc; }
+</style>
+<form class="es-page" id="es_form" autocomplete="off">
+{% csrf_token %}
+<input type="hidden" name="id" value="{% if not is_new %}{{ estimate.id }}{% endif %}">
+{% if is_invoice %}
+<input type="hidden" name="is_invoice" value="1">
+<input type="hidden" name="new_id" value="{{ new_id }}">
+<input type="hidden" name="from_estimate" value="{% if number %}{{ estimate.id }}{% endif %}">
+{% endif %}
+<div class="es-row mb-3">
+    <h4 class="page-title mb-0">{% if is_invoice %}New Invoice{% if number %} from {{ number }}{% endif %}{% elif is_new %}New quotation{% else %}{{ number }}{% endif %}</h4>
+    {% if is_invoice %}<a href="{% url 'invoices' %}" class="btn btn-outline-secondary">All invoices</a>
+    {% else %}<a href="{% url 'estimates' %}" class="btn btn-outline-secondary">Back to the list</a>{% endif %}
+</div>
+
+<div class="card"><div class="card-body"><div class="row g-3">
+    {% if is_invoice %}
+    <div class="col-md-3">
+        <span class="form-label d-block">Date</span>
+        <div class="form-control-plaintext fw-bold">{{ today|date:"d-m-Y" }}</div>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label" for="es_until">Pay until (optional)</label>
+        <input class="form-control" type="date" id="es_until" name="valid_until" min="{{ today|date:'Y-m-d' }}">
+    </div>
+    {% else %}
+    <div class="col-md-3">
+        <label class="form-label" for="es_title">Title</label>
+        <select class="form-select" id="es_title" name="title">{% for title in titles %}<option {% if title == estimate.title %}selected{% endif %}>{{ title }}</option>{% endfor %}</select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label" for="es_date">Date</label>
+        <input class="form-control" type="date" id="es_date" name="date" value="{{ estimate.date|date:'Y-m-d' }}" required>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label" for="es_until" id="es_until_name">Valid until</label>
+        <input class="form-control" type="date" id="es_until" name="valid_until" value="{{ estimate.valid_until|date:'Y-m-d' }}">
+    </div>
+    <div class="col-12 order-last" id="es_challan" hidden><div class="alert alert-info mb-0">The goods with a barcode leave the stock when this challan is saved. They come back when it is deleted. After Convert to Invoice, what is not on the invoice is counted as brought back.</div></div>
+    {% endif %}
+    <div class="col-md-3">
+        <label class="form-label" for="es_prices">Prices are typed</label>
+        <select class="form-select" id="es_prices" name="price_with_tax" {% if not has_tax %}disabled{% endif %}>
+            <option value="0">Without GST</option>
+            <option value="1" {% if estimate.price_with_tax %}selected{% endif %}>With GST</option>
+        </select>
+    </div>
+</div></div></div>
+
+<div class="card"><div class="card-body">
+    <div class="es-row mb-3">
+        <h5 class="mb-0">Customer <span class="badge ms-2" id="es_kind"></span></h5>
+        <span class="d-flex gap-2" id="es_chosen_buttons" hidden>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="es_edit">Edit</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="es_change">Change customer</button>
+        </span>
+    </div>
+    <div id="es_card" hidden>
+        <div style="font-size: 18px; font-weight: 700" data-show="name"></div>
+        <div id="es_card_lines"></div>
+    </div>
+    <input type="hidden" name="customer_id" id="es_customer" value="{{ estimate.customer_id|default:'' }}">
+    <div class="row g-3" id="es_fields">
+        <div class="col-md-4 es-find">
+            <label class="form-label" for="es_name">Name</label>
+            <input class="form-control" id="es_name" name="buyer_name" value="{{ estimate.buyer_name }}" maxlength="150" placeholder="Type a name, mobile or GST number" required>
+            <div class="list-group es-list" id="es_customers"></div>
+        </div>
+        <div class="col-md-4 es-find">
+            <label class="form-label" for="es_mobile">Mobile</label>
+            <input class="form-control" id="es_mobile" name="buyer_mobile" value="{{ estimate.buyer_mobile }}" maxlength="15" inputmode="numeric">
+            <div class="list-group es-list"></div>
+        </div>
+        <div class="col-md-4 es-find">
+            <label class="form-label" for="es_gst">GST number</label>
+            <input class="form-control es-capitals" id="es_gst" name="buyer_tax_number" value="{{ estimate.buyer_tax_number }}" maxlength="15" placeholder="Only when the customer has one">
+            <div class="list-group es-list"></div>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label" for="es_address">Address</label>
+            <input class="form-control" id="es_address" name="buyer_address" value="{{ estimate.buyer_address }}" maxlength="250">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="es_city">City</label>
+            <input class="form-control" id="es_city" name="buyer_city" value="{{ estimate.buyer_city }}" maxlength="50">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="es_state">State</label>
+            <input class="form-control" id="es_state" name="buyer_state" value="{{ estimate.buyer_state }}" maxlength="50" list="es_states">
+            <datalist id="es_states">{% for state in states %}<option value="{{ state }}">{% endfor %}</datalist>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="es_pin">PIN code</label>
+            <input class="form-control" id="es_pin" name="buyer_pincode" value="{{ estimate.buyer_pincode }}" maxlength="10" inputmode="numeric">
+        </div>
+        <div class="col-12">
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" name="remember" value="1" id="es_remember">
+                <label class="form-check-label" for="es_remember" id="es_remember_text"></label>
+            </div>
+        </div>
+    </div>
+</div></div>
+
+<div class="card"><div class="card-body">
+    <h5 class="mb-3">Items</h5>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <div class="es-find flex-grow-1" style="max-width: 560px">
+            <input class="form-control" id="es_add" placeholder="Type an item or scan a barcode" aria-label="Add an item">
+            <div class="list-group es-list" id="es_found"></div>
+        </div>
+        <button type="button" class="btn btn-outline-primary" id="es_blank" title="For a new item. It is added to Inventory when you save">+ Add line</button>
+    </div>
+    <div class="table-responsive">
+    <table class="table es-items mb-0">
+        <thead><tr><th>No</th><th title="Only here, it is not printed">Barcode</th>{% for column, name in columns %}<th {% if column == "gst" and not has_tax %}hidden{% endif %}>{{ name }}</th>{% endfor %}<th class="text-end">Amount</th><th></th></tr></thead>
+        <tbody id="es_lines"></tbody>
+    </table>
+    </div>
+    <p class="text-muted text-center my-3" id="es_empty">Add the first item above.</p>
+    <hr>
+    <div class="row g-4">
+        <div class="col-md-6">
+            {% if has_tax and chosen.breakup %}
+            <div class="table-responsive mb-3" id="es_break" hidden>
+                <div class="form-label">GST break-up</div>
+                <table class="table table-bordered es-break mb-0">
+                    <thead><tr><th>HSN</th><th class="text-end">GST</th><th class="text-end">Taxable amount</th><th class="text-end">GST amount</th><th class="text-end">Total</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            {% endif %}
+            <label class="form-label" for="es_note">Note on the paper</label>
+            <textarea class="form-control" id="es_note" name="note" rows="3" maxlength="500">{{ estimate.note }}</textarea>
+            <div class="mt-3">
+                <span class="form-label">Terms and conditions<button type="button" class="es-name" id="es_terms_edit" title="Change them on this paper only" aria-label="Change the terms on this paper only">✎</button></span>
+                <div id="es_terms_text" class="text-muted" style="white-space: pre-line"></div>
+                <div id="es_terms_box" hidden>
+                    <textarea class="form-control" id="es_terms" name="terms" rows="5" maxlength="1000" aria-label="Terms and conditions">{{ terms }}</textarea>
+                    <div class="d-flex gap-2 mt-2">
+                        <button type="button" class="btn btn-sm btn-primary" id="es_terms_done">Done</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="es_terms_usual">Usual text again</button>
+                    </div>
+                    <div class="form-text">Only for this paper. The usual text is in Invoice Settings.</div>
+                </div>
+            </div>
+            <div class="mt-3">
+                <span class="form-label">Bank details</span>
+                <div class="text-muted" style="white-space: pre-line">{{ chosen.bank|default:"None. They can be added in Invoice Settings." }}</div>
+                {% if chosen.bank %}<div class="form-text" id="es_no_bank" hidden>Not printed on this paper. That is chosen in Invoice Settings.</div>{% endif %}
+            </div>
+        </div>
+        <div class="col-md-6"><div class="es-sums">
+            <div><span>Sum of the items</span><b data-sum="sum">0.00</b></div>
+            <div><span><span data-name="discount_name">{{ chosen.discount_name }}</span><button type="button" class="es-name" data-rename="discount_name" title="Change this name" aria-label="Change this name">✎</button></span><input class="form-control form-control-sm text-end" style="width: 110px" id="es_discount" name="discount" value="{{ estimate.discount }}" maxlength="12" placeholder="100 or 5%" aria-label="Discount"></div>
+            <div><span><span data-name="charge_name">{{ chosen.charge_name }}</span><button type="button" class="es-name" data-rename="charge_name" title="Change this name" aria-label="Change this name">✎</button></span><input class="form-control form-control-sm text-end" style="width: 110px" name="charge" value="{{ charge }}" inputmode="decimal" aria-label="Amount of the charge"></div>
+            {% if has_tax %}
+            <div><span>Taxable amount</span><span data-sum="taxable">0.00</span></div>
+            <div data-here><span>CGST</span><span data-sum="cgst">0.00</span></div>
+            <div data-here><span>SGST</span><span data-sum="sgst">0.00</span></div>
+            <div data-there hidden><span>IGST (other state)</span><span data-sum="igst">0.00</span></div>
+            {% endif %}
+            <div><label for="es_round" title="Empty: the suggestion. 0: no round off">Round off</label><span><input type="hidden" name="round_off" value="{{ round_off }}"><input class="form-control form-control-sm text-end" style="width: 110px" id="es_round" value="{{ round_off }}" inputmode="decimal" maxlength="6" title="Empty: the suggestion. 0: no round off"></span></div>
+            <div class="es-total"><span>Total</span><span>₹<span data-sum="total">0.00</span></span></div>
+            {% if is_invoice %}
+            <div><label for="es_cash">Cash paid</label><input class="form-control form-control-sm text-end" style="width: 110px" id="es_cash" name="cash" inputmode="decimal"></div>
+            <div><label for="es_card">Card paid</label><input class="form-control form-control-sm text-end" style="width: 110px" id="es_card" name="card" inputmode="decimal"></div>
+            <div><label for="es_upi">UPI paid</label><input class="form-control form-control-sm text-end" style="width: 110px" id="es_upi" name="upi" inputmode="decimal"></div>
+            <div><b>Credit (balance to pay)</b><b id="es_credit">0.00</b></div>
+            {% endif %}
+        </div></div>
+    </div>
+    <div class="text-danger mt-3" id="es_error" role="alert"></div>
+    <div class="d-flex gap-2 justify-content-end mt-3">
+        <button type="button" class="btn btn-outline-secondary" id="es_preview">Preview</button>
+        {% if not is_invoice %}<button type="submit" class="btn btn-outline-primary" value="save">Save</button>{% endif %}
+        <button type="submit" class="btn btn-primary" value="print">Save and print</button>
+    </div>
+</div></div>
+</form>
+
+<dialog id="es_paper" class="border-0 rounded p-0" style="width: min(900px, 96vw); height: 92vh">
+    <div class="d-flex flex-column h-100">
+        <div class="es-row p-2"><b class="ms-2">Preview: nothing is saved yet</b><label class="d-flex align-items-center gap-2 ms-auto">Design <select class="form-select form-select-sm" id="es_design">{% for key, name in designs.items %}<option value="{{ key }}" {% if key == chosen.design %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label><button type="button" class="btn btn-sm btn-primary" id="es_paper_close">Close</button></div>
+        <iframe class="flex-grow-1 border-0" title="Preview of the paper"></iframe>
+    </div>
+</dialog>
+
+<template id="es_line"><tr>
+    <td data-no></td>
+    <td class="text-nowrap" data-barcode></td>
+    {% for column, name in columns %}
+    {% if column == "item" %}<td class="es-wide"><input type="hidden" name="inventory_id[]"><input type="hidden" name="stock_id[]"><input type="hidden" name="rate_typed[]" value="0"><input class="form-control form-control-sm es-what" name="description[]" maxlength="200" aria-label="Item"><div class="list-group es-list"></div></td>
+    {% elif column == "hsn" %}<td><span data-code></span><input class="form-control form-control-sm" name="tax_code[]" inputmode="numeric" maxlength="8" list="es_codes" aria-label="HSN code"></td>
+    {% elif column == "unit" %}<td><input class="form-control form-control-sm" name="unit[]" inputmode="decimal" aria-label="Unit"></td>
+    {% elif column == "qty" %}<td><input class="form-control form-control-sm" name="qty[]" inputmode="decimal" aria-label="Quantity"></td>
+    {% elif column == "price" %}<td><input class="form-control form-control-sm" name="price[]" inputmode="decimal" aria-label="Price"></td>
+    {% elif column == "discount" %}<td><input class="form-control form-control-sm" name="discount[]" maxlength="12" placeholder="10 or 5%" title="10: ten rupees off the price of each. 10%: ten percent" aria-label="Discount"></td>
+    {% else %}<td {% if not has_tax %}hidden{% endif %}><span data-rate></span><input class="form-control form-control-sm" name="tax_rate[]" inputmode="decimal" placeholder="%" aria-label="GST in percent"></td>{% endif %}
+    {% endfor %}
+    <td class="text-end" data-amount></td>
+    <td><button type="button" class="btn btn-sm btn-outline-danger" data-remove aria-label="Remove">✕</button></td>
+</tr></template>
+<datalist id="es_codes">{% for code, rate in codes.items %}<option value="{{ code }}">{{ rate }}%</option>{% endfor %}</datalist>
+{{ usual_terms|json_script:"es_usual_terms" }}
+{{ chosen.bank_on|json_script:"es_bank_on" }}
+{{ until_names|json_script:"es_until_names" }}
+{{ codes|json_script:"es_rates" }}
+{{ lines|json_script:"es_first" }}
+{% endblock %}
+
+{% block footer %}
+<script>
+(function () {
+    const $id = id => document.getElementById(id), form = $id("es_form"), lines = $id("es_lines");
+    const rates = JSON.parse($id("es_rates").textContent);
+    let changed = false, turn = 0, timer, total = 0;
+
+    // ---- What the title changes ----
+    function bank() {
+        const title = $id("es_title"), papers = JSON.parse($id("es_bank_on").textContent);
+        if (title) {
+            $id("es_until_name").textContent = JSON.parse($id("es_until_names").textContent)[title.value];
+            $id("es_challan").hidden = title.value !== "Delivery Challan";
+        }
+        if ($id("es_no_bank")) $id("es_no_bank").hidden = papers.includes(title ? title.value : "Invoice");
+    }
+    $id("es_title")?.addEventListener("change", bank);
+    bank();
+
+    // ---- The items ----
+    const show_item = one => one.description + (one.barcode ? "  (" + one.barcode + ")" : "") + "  ₹" + one.price;
+    function add(item, focus) {
+        // The same barcode again: one piece more
+        if (focus && item.stock_id) for (const row of lines.rows) {
+            if (row.querySelector("[name='stock_id[]']").value === item.stock_id) {
+                const qty = row.querySelector("[name='qty[]']");
+                qty.value = (Number(qty.value) || 0) + 1;
+                return count();
+            }
+        }
+        const row = $id("es_line").content.firstElementChild.cloneNode(true);
+        const input = name => row.querySelector(`[name='${name}[]']`);
+        for (const name of ["inventory_id", "stock_id", "description", "unit", "price", "discount", "tax_code", "tax_rate"]) input(name).value = item[name] || "";
+        row.querySelector("[data-barcode]").textContent = item.barcode || "";
+        input("qty").value = item.qty || "1";
+        input("rate_typed").value = item.rate_typed || "0";
+        // Name, HSN code, GST and price of a scanned item are fixed. Of one that was chosen by its name they can be changed here
+        function fit() {
+            const scanned = Boolean(input("stock_id").value);
+            input("tax_code").hidden = input("tax_rate").hidden = scanned;
+            for (const name of ["description", "price"]) {
+                input(name).readOnly = scanned;
+                input(name).classList.toggle("border-0", scanned);  // looks like text, as the HSN code and GST
+                input(name).tabIndex = scanned ? -1 : 0;
+            }
+            input("description").title = scanned ? "The name in Inventory. It belongs to the barcode" : "";
+            input("price").title = scanned ? "The price of the barcode. Use the discount for a lower one" : "";
+            row.querySelector("[data-code]").textContent = scanned ? input("tax_code").value : "";
+            row.querySelector("[data-rate]").textContent = "";
+        }
+        fit();
+        input("tax_code").addEventListener("input", () => {
+            if (rates[input("tax_code").value] === undefined) return;
+            input("tax_rate").value = rates[input("tax_code").value];
+            input("rate_typed").value = "1";
+        });
+        input("tax_rate").addEventListener("input", () => { input("rate_typed").value = input("tax_rate").value.trim() ? "1" : "0"; });
+        // While the name is typed by hand, the items of the shop that fit
+        if (!item.inventory_id) finder(input("description"), row.querySelector(".es-list"), "{% url 'estimate_items' %}", show_item, one => {
+            for (const name of ["inventory_id", "stock_id", "description", "tax_code", "tax_rate"]) input(name).value = one[name];
+            row.querySelector("[data-barcode]").textContent = one.barcode;
+            if (!Number(input("price").value)) input("price").value = one.price;
+            input("rate_typed").value = "0";
+            changed = true;
+            fit();
+            count();
+            input("qty").focus();
+            input("qty").select();
+        }, () => Boolean(input("inventory_id").value));
+        row.querySelector("[data-remove]").addEventListener("click", () => { row.remove(); changed = true; count(); });
+        lines.append(row);
+        if (focus && !item.inventory_id) input(item.description ? "tax_code" : "description").focus();
+        else if (focus && !item.stock_id) { input("qty").focus(); input("qty").select(); }
+        count();
+    }
+
+    const blank = name => { changed = true; add({ description: name, unit: "1" }, true); };
+    $id("es_blank").addEventListener("click", () => {
+        const typed = $id("es_add").value.trim();
+        $id("es_add").value = "";
+        blank(typed);
+    });
+
+    // ---- The sums, counted by the server as on the paper ----
+    async function count() {
+        [...lines.rows].forEach((row, i) => { row.querySelector("[data-no]").textContent = i + 1; });
+        $id("es_empty").hidden = lines.rows.length > 0;
+        const mine = ++turn;
+        let sums;
+        try {
+            sums = await (await fetch("{% url 'estimate_sums' %}", { method: "POST", body: new FormData(form) })).json();
+        } catch (e) { sums = { error: "The sums could not be counted. Is the main computer on?" }; }
+        if (mine !== turn) return;  // typed on in the meantime
+        $id("es_error").textContent = sums.error || "";
+        if (sums.error) return;
+        total = Number(sums.total.replaceAll(",", ""));
+        if (!form.elements.round_off.value && document.activeElement !== $id("es_round")) $id("es_round").value = sums.round_off;
+        if ($id("es_break")) {
+            $id("es_break").hidden = !lines.rows.length;
+            $id("es_break").querySelector("tbody").replaceChildren(...sums.taxes.map(tax => {
+                const row = document.createElement("tr");
+                [tax.tax_code, tax.rate + "%", tax.taxable, tax.tax, tax.total].forEach((text, i) => {
+                    const cell = row.insertCell();
+                    cell.textContent = text;
+                    if (i) cell.className = "text-end";
+                });
+                return row;
+            }));
+        }
+        credit();
+        document.querySelectorAll("[data-sum]").forEach(el => { el.textContent = sums[el.dataset.sum]; });
+        document.querySelectorAll("[data-here]").forEach(el => { el.style.display = sums.other_state ? "none" : ""; });
+        document.querySelectorAll("[data-there]").forEach(el => { el.hidden = !sums.other_state; el.style.display = sums.other_state ? "" : "none"; });
+        sums.lines.forEach((line, i) => {
+            const row = lines.rows[i];
+            row.querySelector("[data-amount]").textContent = line.amount;
+            const field = name => row.querySelector(`[name='${name}[]']`);
+            if (field("stock_id").value) {
+                row.querySelector("[data-rate]").textContent = line.tax_rate + "%";
+                field("price").value = line.price;
+            } else if (field("inventory_id").value && field("rate_typed").value === "0" && document.activeElement !== field("tax_rate")) field("tax_rate").value = line.tax_rate;
+        });
+    }
+    form.addEventListener("input", event => {
+        if (event.target.id === "es_add") return;
+        changed = true;
+        credit();
+        clearTimeout(timer);
+        timer = setTimeout(count, 250);
+    });
+
+    // ---- What is not paid at once ----
+    function credit() {
+        if (!$id("es_credit")) return;
+        const rest = total - ["cash", "card", "upi"].reduce((sum, name) => sum + (Number(form.elements[name].value) || 0), 0);
+        $id("es_credit").textContent = rest.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        $id("es_credit").className = rest < 0 ? "text-danger" : "";
+    }
+
+    // ---- Lists that open while typing ----
+    function finder(input, list, url, show, pick, off = () => false) {
+        let asked = 0, wait;
+        const close = () => { asked++; list.replaceChildren(); };
+        async function look() {
+            const q = input.value.trim(), mine = ++asked;
+            if (!q || off()) return close();
+            let found = [];
+            try { found = (await (await fetch(url + "?q=" + encodeURIComponent(q) + "&with_tax=" + $id("es_prices").value)).json()).results; } catch (e) { /* no list */ }
+            if (mine !== asked) return null;
+            list.replaceChildren(...found.map(one => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "list-group-item list-group-item-action";
+                button.textContent = show(one);
+                button.addEventListener("click", () => { close(); pick(one); });
+                return button;
+            }));
+            if (getComputedStyle(list).position === "fixed") {
+                const at = input.getBoundingClientRect(), below = innerHeight - at.bottom > 220;
+                Object.assign(list.style, { left: at.left + "px", width: at.width + "px", top: below ? at.bottom + "px" : "auto", bottom: below ? "auto" : innerHeight - at.top + "px", maxHeight: "210px" });
+            }
+            return found;
+        }
+        input.addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(look, 200); });
+        input.addEventListener("keydown", async event => {
+            const buttons = [...list.children], at = buttons.findIndex(b => b.classList.contains("active"));
+            if (event.key === "Escape") close();
+            if ((event.key === "ArrowDown" || event.key === "ArrowUp") && buttons.length) {
+                event.preventDefault();
+                buttons[at]?.classList.remove("active");
+                const next = buttons[(at + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length];
+                next.classList.add("active");
+                next.scrollIntoView({ block: "nearest" });
+            }
+            if (event.key === "Enter") {
+                clearTimeout(wait);
+                if (at >= 0) { event.preventDefault(); return buttons[at].click(); }
+                if (input.id !== "es_add") return close();
+                event.preventDefault();
+                // A scanner types the barcode and Enter faster than the list opens
+                const typed = input.value.trim(), found = await look();
+                if (!found) return;
+                const exact = found.find(one => one.barcode === typed) || (found.length === 1 ? found[0] : null);
+                if (exact) { close(); pick(exact); }
+                else if (!found.length) $id("es_error").textContent = "No item found for " + typed + ". Click + Add line to type it by hand.";
+            }
+        });
+        // A list beside its field stays there only as long as nothing moves
+        addEventListener("scroll", event => { if (event.target !== list && getComputedStyle(list).position === "fixed") close(); }, true);
+        document.addEventListener("click", event => { if (!list.contains(event.target) && event.target !== input) close(); });
+    }
+    finder($id("es_add"), $id("es_found"), "{% url 'estimate_items' %}", show_item, one => {
+        $id("es_add").value = "";
+        $id("es_add").focus();
+        changed = true;
+        add(one, true);
+    });
+
+    // ---- The customer: one of the list is shown as text, a new one is typed ----
+    const buyer = name => form.elements["buyer_" + name], parts = ["name", "mobile", "tax_number", "address", "city", "state", "pincode"];
+    function showCustomer(editing) {
+        const chosen = Boolean($id("es_customer").value), card = chosen && !editing;
+        $id("es_card").hidden = $id("es_chosen_buttons").hidden = !card;
+        $id("es_chosen_buttons").classList.toggle("d-flex", card);
+        $id("es_fields").hidden = card;
+        $id("es_fields").classList.toggle("row", !card);
+        $id("es_kind").textContent = card ? "From the customer list" : chosen ? "Editing" : parts.some(name => buyer(name).value.trim()) ? "New customer" : "";
+        $id("es_kind").className = "badge ms-2 bg-" + (chosen ? "success" : "warning");
+        $id("es_remember_text").textContent = chosen ? "Change the address and GST number in the customer list too" : "Save this new customer in the customer list (needs the mobile number)";
+        document.querySelector("[data-show=name]").textContent = buyer("name").value;
+        const place = [buyer("address").value, [buyer("city").value, buyer("pincode").value].filter(Boolean).join(" - "), buyer("state").value].filter(Boolean).join(", ");
+        $id("es_card_lines").replaceChildren(...[place, buyer("mobile").value && "Mobile: " + buyer("mobile").value, buyer("tax_number").value && "GSTIN: " + buyer("tax_number").value].filter(Boolean).map(text => {
+            const line = document.createElement("div");
+            line.textContent = text;
+            return line;
+        }));
+    }
+    for (const [id, list] of [["es_name", $id("es_customers")], ["es_mobile", $id("es_mobile").nextElementSibling], ["es_gst", $id("es_gst").nextElementSibling]]) {
+        finder($id(id), list, "{% url 'estimate_customers' %}", one => [one.name, one.mobile, one.tax_number].filter(Boolean).join("  ·  "), one => {
+            $id("es_customer").value = one.id;
+            for (const name of parts) buyer(name).value = one[name];
+            $id("es_remember").checked = false;
+            changed = true;
+            showCustomer();
+            count();
+            $id("es_add").focus();
+        }, () => Boolean($id("es_customer").value));
+    }
+    $id("es_fields").addEventListener("input", () => showCustomer(true));
+    $id("es_edit").addEventListener("click", () => { showCustomer(true); buyer("address").focus(); });
+    $id("es_change").addEventListener("click", () => {
+        $id("es_customer").value = "";
+        $id("es_remember").checked = false;
+        for (const name of parts) buyer(name).value = "";
+        changed = true;
+        showCustomer();
+        count();
+        $id("es_name").focus();
+    });
+    showCustomer();
+
+    // ---- Saving ----
+    // Enter goes to the next field, as Tab does. After the last one of a line, back to the search for the next item
+    form.addEventListener("keydown", event => {
+        if (event.key !== "Enter" || event.defaultPrevented || event.target.tagName !== "INPUT") return;
+        event.preventDefault();
+        const row = event.target.closest("#es_lines tr"), fields = [...(row || form).querySelectorAll("input, select, textarea")].filter(one => one.offsetParent && !one.disabled && !one.readOnly && one.type !== "hidden");
+        const next = fields[fields.indexOf(event.target) + 1] || (row ? $id("es_add") : null);
+        next?.focus();
+        if (next?.select) next.select();
+    });
+    // Terms: shown as text, the pencil opens them for this paper
+    function showTerms(editing) {
+        $id("es_terms_box").hidden = !editing;
+        $id("es_terms_text").hidden = $id("es_terms_edit").hidden = editing;
+        $id("es_terms_text").textContent = $id("es_terms").value.trim() || "None";
+        if (editing) $id("es_terms").focus();
+    }
+    $id("es_terms_edit").addEventListener("click", () => showTerms(true));
+    $id("es_terms_done").addEventListener("click", () => showTerms(false));
+    $id("es_terms_usual").addEventListener("click", () => {
+        $id("es_terms").value = JSON.parse($id("es_usual_terms").textContent);
+        changed = true;
+        showTerms(false);
+    });
+    showTerms(false);
+    // Round off: the suggestion is shown until something is typed. Empty again is the suggestion, 0 is none
+    $id("es_round").addEventListener("input", event => { form.elements.round_off.value = event.target.value.trim(); });
+    $id("es_round").addEventListener("blur", () => count());
+    // The pencil: the new name stays for all later papers of the shop
+    document.querySelectorAll("[data-rename]").forEach(pencil => pencil.addEventListener("click", () => {
+        const text = document.querySelector(`[data-name=${pencil.dataset.rename}]`), box = document.createElement("input");
+        box.className = "form-control form-control-sm d-inline-block";
+        box.style.width = "170px";
+        box.maxLength = 40;
+        box.value = text.textContent;
+        text.hidden = pencil.hidden = true;
+        text.before(box);
+        box.focus();
+        box.select();
+        let done = false;
+        async function finish(save) {
+            if (done) return;
+            done = true;
+            if (save && box.value.trim() !== text.textContent) {
+                const sent = new FormData();
+                sent.append("csrfmiddlewaretoken", form.elements.csrfmiddlewaretoken.value);
+                sent.append("which", pencil.dataset.rename);
+                sent.append("name", box.value);
+                try {
+                    const answer = await (await fetch("{% url 'paper_name' %}", { method: "POST", body: sent })).json();
+                    if (answer.name) text.textContent = answer.name;
+                } catch (e) { $id("es_error").textContent = "The name was not saved. Please try again."; }
+            }
+            box.remove();
+            text.hidden = pencil.hidden = false;
+        }
+        box.addEventListener("blur", () => finish(true));
+        box.addEventListener("keydown", event => {
+            event.stopPropagation();
+            if (event.key === "Enter") { event.preventDefault(); finish(true); }
+            if (event.key === "Escape") finish(false);
+        });
+    }));
+    async function preview() {
+        let answer;
+        const sent = new FormData(form);
+        sent.append("design", $id("es_design").value);
+        try {
+            answer = await (await fetch("{% url 'paper_preview' %}", { method: "POST", body: sent })).json();
+        } catch (e) { answer = { error: "The preview could not be made. Please try again." }; }
+        $id("es_error").textContent = answer.error || "";
+        if (answer.error) return;
+        $id("es_paper").querySelector("iframe").srcdoc = answer.html;
+        if (!$id("es_paper").open) $id("es_paper").showModal();
+    }
+    $id("es_preview").addEventListener("click", preview);
+    $id("es_design").addEventListener("change", preview);
+    $id("es_paper_close").addEventListener("click", () => $id("es_paper").close());
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const buttons = form.querySelectorAll("button[type=submit]"), print = event.submitter?.value === "print";
+        buttons.forEach(button => { button.disabled = true; });
+        let answer;
+        try {
+            answer = await (await fetch("{% if is_invoice %}{% url 'invoice_save' %}{% else %}{% url 'estimate_save' %}{% endif %}", { method: "POST", body: new FormData(form) })).json();
+        } catch (e) { answer = { error: "This was not saved. Please try again." }; }
+        if (answer.error) {
+            $id("es_error").textContent = answer.error;
+            buttons.forEach(button => { button.disabled = false; });
+            return;
+        }
+        changed = false;
+        location.href = print ? answer.print + "?design=" + $id("es_design").value : "{% url 'estimates' %}";
+    });
+    window.addEventListener("beforeunload", event => { if (changed) event.preventDefault(); });
+
+    JSON.parse($id("es_first").textContent).forEach(line => add(line, false));
+    count();
+    (form.elements.id.value ? $id("es_add") : $id("es_name")).focus();
+})();
+</script>
+{% endblock footer %}

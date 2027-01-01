@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purchases - LedgerPro guide</title>
+<meta name="description" content="Enter what you buy, print barcode stickers and follow expiry dates.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<header><div class="wrap">
+<a href="index.html"><img src="assets/ledgerpro-light.svg" alt="LedgerPro guide"></a>
+<nav><a href="https://help.ledger.in.net/">Newest guide on the website</a></nav>
+<a class="button" href="/">←&nbsp;Dashboard</a>
+</div></header>
+<div class="wrap page">
+<aside>
+<label for="search">Search the guide</label>
+<input id="search" type="search" placeholder="For example: cancel a bill" autocomplete="off">
+<ul id="found" hidden></ul>
+<details open><summary>All topics</summary><ul class="menu"><li><a href="start.html">Getting started</a></li><li><a href="billing.html">Billing</a></li><li><a href="invoices.html">Invoices and quotations</a></li><li><a href="items.html">Items and tax</a></li><li><a href="purchases.html" aria-current=page>Purchases</a></li><li><a href="stock.html">Stock</a></li><li><a href="suppliers.html">Suppliers</a></li><li><a href="customers.html">Customers and points</a></li><li><a href="staff.html">Staff</a></li><li><a href="money.html">Expenses and bank</a></li><li><a href="reports.html">Reports</a></li><li><a href="settings.html">Settings</a></li></ul></details>
+</aside>
+<main>
+<h1>Purchases</h1><p class="about">Enter what you buy, print barcode stickers and follow expiry dates.</p><p class="who"><b>Who can use this:</b> Super Admin, Administrator and Purchase Entry users.</p><ul class="toc"><li><a href="#enter-a-purchase">Enter a purchase</a></li><li><a href="#the-bill-comes-later">The bill comes later</a></li><li><a href="#print-stickers">Print stickers</a></li><li><a href="#keep-a-photo-of-the-bill">Keep a photo of the bill</a></li><li><a href="#find-a-purchase">Find a purchase</a></li><li><a href="#purchase-statement">Purchase statement</a></li><li><a href="#debit-note">Send goods back: debit note</a></li><li><a href="#expiry-list">Expiry list</a></li></ul><section id="enter-a-purchase"><h2>Enter a purchase</h2>
+<ol><li>Open <b>Purchases → Purchases</b> and click <b>Add Purchase</b>.</li>
+<li>Choose the supplier and click <b>Create Purchase</b>. Tick <b>Add Only Stock Without Purchase</b> if the goods came without the bill.</li>
+<li>Enter the invoice date and invoice number. Add discount, round off or other charges if the bill has them.</li>
+<li>Add each item: HSN code with GST such as <b>5407-5%</b>, name, buy price, quantity and sale price. If you type the margin %, the sale price is calculated.</li>
+<li>Compare <b>Payable Amount</b> with the supplier's bill.</li>
+<li>Click <b>COMPLETED</b>.</li></ol>
+<figure><a href="pictures/purchase-entry.png"><img src="pictures/purchase-entry.png" width="1280" height="900" alt="A purchase with two items" loading="lazy"></a><figcaption>A purchase with two items</figcaption></figure>
+<p>Every item gets its own barcode number. If the piece already has a factory barcode, scan it into <b>Pre Barcode</b>. Use <b>Show/Hide Fields</b> to remove boxes you do not need.</p>
+<p class="note">COMPLETED needs the invoice date and an amount. After that, only the Super Admin can change the purchase.</p></section>
+<section id="the-bill-comes-later"><h2>The bill comes later</h2>
+<p>You can sell the goods before the supplier's bill arrives. Enter them as <b>stock only</b>. When the bill comes, make the purchase, click <b>Import Stock</b> and choose the earlier entry. The items move into the new purchase.</p></section>
+<section id="print-stickers"><h2>Print stickers</h2>
+<p>Open the completed purchase, choose the sticker and click <b>Generate Sticker</b>. Items without a tick in the printer column are left out. The layout of the sticker is set in <a href="settings.html#stickers">Settings</a>.</p>
+<figure><a href="pictures/purchase-done.png"><img src="pictures/purchase-done.png" width="1280" height="900" alt="A completed purchase, ready for stickers" loading="lazy"></a><figcaption>A completed purchase, ready for stickers</figcaption></figure></section>
+<section id="keep-a-photo-of-the-bill"><h2>Keep a photo of the bill</h2>
+<p>On a completed purchase, use <b>Upload Invoice Scans</b> to add photos of the supplier's bill.</p></section>
+<section id="find-a-purchase"><h2>Find a purchase</h2>
+<p>On the Purchases page you can search by barcode or purchase ID, or choose a supplier. Scan a sticker to see from which purchase the piece came.</p>
+<figure><a href="pictures/purchase.png"><img src="pictures/purchase.png" width="1280" height="760" alt="All purchases" loading="lazy"></a><figcaption>All purchases</figcaption></figure></section>
+<section id="purchase-statement"><h2>Purchase statement</h2>
+<p><b>Purchases → Statement</b> lists the purchases of a month with CGST, SGST and IGST, and a summary for each GST rate. Print it for your accountant.</p>
+<figure><a href="pictures/purchase-statement.png"><img src="pictures/purchase-statement.png" width="1280" height="760" alt="Purchases of a month with GST" loading="lazy"></a><figcaption>Purchases of a month with GST</figcaption></figure></section>
+<section id="debit-note"><h2>Send goods back: debit note</h2>
+<ol><li>Open <b>Purchases → Debit Notes</b> and click <b>+ New Debit Note</b>.</li><li>Choose the supplier. Take items <b>From a purchase bill</b>, scan barcodes, or click <b>+ Without bill</b> for old goods.</li><li>Check the quantity and price, and click <b>Save Debit Note</b>. Goods with a barcode leave the stock, and the amount is taken off in the supplier account.</li><li>When the goods are sent, enter the transport and the LR number, or add a photo of the LR copy.</li><li>When the supplier has the goods, enter the day in <b>Received</b>.</li><li>Enter the number, date and amount of the supplier's credit note, or tick <b>The supplier gives no credit note</b>.</li><li>Click <b>Complete</b>.</li></ol>
+<p>The amount of the supplier's credit note is the final one. If it is different, click <b>Edit</b> and correct the debit note first. Every change is kept under <b>Changes</b>.</p>
+<p class="note">A complete debit note cannot be changed. Only the Super Admin can cancel it, with a reason.</p></section>
+<section id="expiry-list"><h2>Expiry list</h2>
+<p><b>Purchases → Expiry List</b> shows items with an expiry date, the pieces left and the days left. It uses the dates entered in the purchase.</p></section><div class="near"><a href="items.html">← Items and tax</a><a class="next" href="stock.html">Stock →</a></div>
+</main>
+</div>
+<script src="assets/guide.js"></script>
+</body>
+</html>

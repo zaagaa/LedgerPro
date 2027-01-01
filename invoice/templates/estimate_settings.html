@@ -1,0 +1,109 @@
+{% extends 'layouts2/main.html' %}
+{% block content %}
+<div style="max-width: 760px">
+<h4 class="page-title mb-3">Invoice Settings</h4>
+<div class="card"><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div><h5 class="mb-1">Design</h5><span class="text-muted">{{ design_name }} is on every paper.</span></div>
+    <a href="{% url 'paper_designs' %}" class="btn btn-primary">Choose from 10 designs</a>
+</div></div>
+<form method="post" class="card"><div class="card-body">
+    {% csrf_token %}
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label" for="st_title">Usual title</label>
+            <select class="form-select" id="st_title" name="title">{% for title in titles %}<option {% if title == chosen.title %}selected{% endif %}>{{ title }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="st_prices">Prices are typed</label>
+            <select class="form-select" id="st_prices" name="prices">
+                <option value="without">Without GST (wholesale)</option>
+                <option value="with" {% if chosen.prices == 'with' %}selected{% endif %}>With GST (retail)</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="st_days">Valid for (days)</label>
+            <input class="form-control" id="st_days" name="days" type="number" min="0" max="365" value="{{ chosen.days }}" required>
+        </div>
+        <div class="col-md-6">
+            <span class="form-label d-block">Columns of the items, in this order</span>
+            <div class="list-group" id="st_columns">
+                {% for column in chosen.columns %}
+                <div class="list-group-item d-flex justify-content-between align-items-center py-1">
+                    <input type="hidden" name="columns" value="{{ column }}">
+                    <span>{% for key, name in column_names.items %}{% if key == column %}{{ name }}{% endif %}{% endfor %}</span>
+                    <span><button type="button" class="btn btn-sm btn-light" data-step="-1" aria-label="Move up">&#9650;</button>
+                    <button type="button" class="btn btn-sm btn-light" data-step="1" aria-label="Move down">&#9660;</button></span>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="form-text">The number is always first, the amount always last.</div>
+        </div>
+        <div class="col-md-6">
+            <span class="form-label d-block">GST break-up</span>
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="st_breakup" name="breakup" value="1" {% if chosen.breakup %}checked{% endif %}>
+                <label class="form-check-label" for="st_breakup">Show the table with the GST of each HSN code</label>
+            </div>
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="st_bank">Bank details on the paper</label>
+            <textarea class="form-control" id="st_bank" name="bank" rows="4" maxlength="1000" placeholder="Bank, account number, IFSC, UPI">{{ chosen.bank }}</textarea>
+            <div class="d-flex flex-wrap align-items-center gap-3 mt-2"><span>Print them on:</span>
+                {% for paper in papers %}<label class="d-inline-flex align-items-center gap-2 mb-0"><input class="form-check-input m-0" type="checkbox" name="bank_on" value="{{ paper }}" {% if paper in chosen.bank_on %}checked{% endif %}>{{ paper }}</label>{% endfor %}
+            </div>
+        </div>
+        <div class="col-12">
+            <span class="form-label d-block mb-0">QR code for payment</span>
+            <div class="d-flex flex-wrap align-items-center gap-3 mt-2"><span>Print it on:</span>
+                {% for paper in papers %}<label class="d-inline-flex align-items-center gap-2 mb-0"><input class="form-check-input m-0" type="checkbox" name="qr_on" value="{{ paper }}" {% if paper in chosen.qr_on %}checked{% endif %}>{{ paper }}</label>{% endfor %}
+            </div>
+            <div class="form-text">An invoice that is paid or cancelled never has it. The picture of the code is added below.</div>
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="st_invoice_terms">Terms and conditions of an invoice</label>
+            <textarea class="form-control" id="st_invoice_terms" name="invoice_terms" rows="4" maxlength="1000">{{ chosen.invoice_terms }}</textarea>
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="st_terms">Terms and conditions of a quotation and the other papers</label>
+            <textarea class="form-control" id="st_terms" name="terms" rows="4" maxlength="1000">{{ chosen.terms }}</textarea>
+            <div class="form-text">This is what every new paper has. It can be changed on each paper with the pencil.</div>
+        </div>
+    </div>
+    <button class="btn btn-primary mt-3">Save</button>
+</div></form>
+
+<div class="card"><div class="card-body">
+    <h5>Logo, signature and QR code</h5>
+    <p class="text-muted">Logo and signature are printed on every invoice and quotation. The papers with the QR code are chosen above.</p>
+    <div class="row g-4">
+        {% for kind, name, picture in pictures %}
+        <div class="col-md-4">
+            <div class="form-label">{{ name }}</div>
+            <div class="border rounded d-flex align-items-center justify-content-center mb-2 bg-white" style="height: 130px">
+                {% if picture %}<img src="{{ picture }}" alt="{{ name }}" style="max-width: 90%; max-height: 110px">{% else %}<span class="text-muted">No {{ name|lower }} yet</span>{% endif %}
+            </div>
+            <form method="post" action="{% url 'paper_picture' %}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="kind" value="{{ kind }}">
+                <label class="btn btn-sm btn-primary mb-0">{% if picture %}Change{% else %}Choose picture{% endif %}<input type="file" name="picture" accept=".png,.jpg,.jpeg,.webp,.bmp" hidden onchange="this.form.submit()"></label>
+                {% if picture %}<button name="remove" value="1" class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove the {{ name|lower }}?')">Remove</button>{% endif %}
+            </form>
+            <div class="form-text">{% if kind == 'signature' %}Sign with a dark pen on white paper and scan it or take a photo. The paper around it is removed.{% elif kind == 'qr' %}The QR code of your UPI app or bank. Cut the picture to the code itself, and scan it once from the printed paper.{% else %}A PNG with a see-through background looks best.{% endif %}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div></div>
+</div>
+{% endblock %}
+
+{% block footer %}
+<script>
+document.getElementById("st_columns").addEventListener("click", event => {
+    const button = event.target.closest("[data-step]");
+    if (!button) return;
+    const row = button.closest(".list-group-item");
+    if (button.dataset.step === "1") row.nextElementSibling?.after(row); else row.previousElementSibling?.before(row);
+    button.focus();
+});
+</script>
+{% endblock footer %}

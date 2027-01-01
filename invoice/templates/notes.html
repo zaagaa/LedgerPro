@@ -1,0 +1,51 @@
+{% extends 'layouts2/main.html' %}
+{% block content %}
+<style>
+.es-page { max-width: 1300px; }
+.es-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.es-page td { vertical-align: middle; }
+.es-cancelled td { opacity: .6; }
+</style>
+<div class="es-page">
+<div class="es-row mb-3">
+    <h4 class="page-title mb-0">Credit Notes</h4>
+    {% if MAY.invoice_add %}<a href="{% url 'invoices' %}" class="btn btn-primary">Choose an invoice</a>{% endif %}
+</div>
+<div class="card"><div class="card-body">
+    <form class="input-group mb-3" style="max-width: 460px">
+        <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Number, customer, mobile or GST number" aria-label="Search">
+        <button class="btn btn-outline-secondary">Search</button>
+    </form>
+    <div class="table-responsive">
+    <table class="table mb-0">
+        <thead><tr><th>Number</th><th>Date</th><th>Invoice</th><th>Customer</th><th class="text-end">Total</th><th></th></tr></thead>
+        <tbody>
+        {% for paper in page %}
+            <tr {% if paper.cancelled %}class="es-cancelled"{% endif %}>
+                <td><a href="{% url 'invoice_print' paper.id %}"><b>{{ paper.full_number }}</b></a>{% if paper.cancelled %} <span class="badge bg-danger">Cancelled</span>{% endif %}<br><small class="text-muted">{{ paper.title }}</small></td>
+                <td>{{ paper.date|date:"d-m-Y" }}</td>
+                <td>{{ paper.against_number }}</td>
+                <td>{{ paper.buyer_name }}<br><small class="text-muted">{{ paper.buyer_tax_number|default:paper.buyer_mobile }}</small></td>
+                <td class="text-end"><b>₹{{ paper.total }}</b></td>
+                <td class="text-end text-nowrap">
+                    <a href="{% url 'invoice_print' paper.id %}" class="btn btn-sm btn-primary">Print</a>
+                    {% if paper.may_cancel %}<form method="post" action="{% url 'invoice_cancel' paper.id %}" class="d-inline" onsubmit="return confirm('Cancel {{ paper.full_number }}? This cannot be undone.')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Cancel</button></form>{% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">{% if q %}Nothing found.{% else %}No credit note yet. Choose the invoice first, then click Credit Note.{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <p class="text-muted mt-3 mb-0">A credit note cannot be changed. It can be cancelled on the day it was made.</p>
+    {% if page.has_other_pages %}
+    <nav class="es-row mt-3" aria-label="Pages">
+        {% if page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?q={{ q|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% else %}<span></span>{% endif %}
+        <span class="text-muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?q={{ q|urlencode }}&page={{ page.next_page_number }}">Next</a>{% else %}<span></span>{% endif %}
+    </nav>
+    {% endif %}
+</div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billing - LedgerPro guide</title>
+<meta name="description" content="Make bills, take payment, print copies and close the day.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<header><div class="wrap">
+<a href="index.html"><img src="assets/ledgerpro-light.svg" alt="LedgerPro guide"></a>
+<nav><a href="https://help.ledger.in.net/">Newest guide on the website</a></nav>
+<a class="button" href="/">←&nbsp;Dashboard</a>
+</div></header>
+<div class="wrap page">
+<aside>
+<label for="search">Search the guide</label>
+<input id="search" type="search" placeholder="For example: cancel a bill" autocomplete="off">
+<ul id="found" hidden></ul>
+<details open><summary>All topics</summary><ul class="menu"><li><a href="start.html">Getting started</a></li><li><a href="billing.html" aria-current=page>Billing</a></li><li><a href="invoices.html">Invoices and quotations</a></li><li><a href="items.html">Items and tax</a></li><li><a href="purchases.html">Purchases</a></li><li><a href="stock.html">Stock</a></li><li><a href="suppliers.html">Suppliers</a></li><li><a href="customers.html">Customers and points</a></li><li><a href="staff.html">Staff</a></li><li><a href="money.html">Expenses and bank</a></li><li><a href="reports.html">Reports</a></li><li><a href="settings.html">Settings</a></li></ul></details>
+</aside>
+<main>
+<h1>Billing</h1><p class="about">Make bills, take payment, print copies and close the day.</p><p class="who"><b>Who can use this:</b> Super Admin, Administrator and Billing users.</p><ul class="toc"><li><a href="#make-a-bill">Make a bill</a></li><li><a href="#quick-typing-in-the-code-box">Quick typing in the Code box</a></li><li><a href="#keys">Keys</a></li><li><a href="#take-the-payment">Take the payment</a></li><li><a href="#print-again-cancel-or-correct-a-bill">Print again, cancel or correct a bill</a></li><li><a href="#money-paid-from-the-counter">Money paid from the counter</a></li><li><a href="#close-the-day">Close the day</a></li></ul><section id="make-a-bill"><h2>Make a bill</h2>
+<ol><li>Open <b>Point of Sale</b>. The cursor is in the <b>Code</b> box.</li>
+<li>Scan the barcode, or type the item name or its short code, and press <kbd>Enter</kbd>. The next line opens by itself.</li>
+<li>Repeat for every item.</li></ol>
+<figure><a href="pictures/pos-bill.png"><img src="pictures/pos-bill.png" width="1280" height="760" alt="Three items on the bill, the last one with 10% discount" loading="lazy"></a><figcaption>Three items on the bill, the last one with 10% discount</figcaption></figure>
+<p>To remove a line, click the red <b>X</b> at its end. If one factory barcode was bought with different MRPs, LedgerPro asks which MRP is on the piece.</p></section>
+<section id="quick-typing-in-the-code-box"><h2>Quick typing in the Code box</h2>
+<p>These work on the line above the cursor. Press <kbd>Enter</kbd> after each.</p>
+<div class="scroll"><table><tr><th>Type</th><th>What it does</th></tr>
+<tr><td><kbd>+4</kbd></td><td>Changes the quantity to 4</td></tr>
+<tr><td><kbd>-1</kbd></td><td>Makes the quantity minus 1, for an item the customer gives back</td></tr>
+<tr><td><kbd>10%</kbd></td><td>Gives 10% discount on that item</td></tr>
+<tr><td><kbd>0</kbd></td><td>Opens the payment boxes</td></tr></table></div>
+<p>To record who sold an item, type the staff member's code first and press <kbd>Enter</kbd>, then scan the item on the same line. The next items get the same person until you type another code. The code is set in the <a href="staff.html">staff list</a>.</p></section>
+<section id="keys"><h2>Keys</h2>
+<div class="scroll"><table><tr><th>Key</th><th>What it does</th></tr>
+<tr><td><kbd>F1</kbd></td><td>Finds a customer by mobile number and puts them on the bill</td></tr>
+<tr><td><kbd>F4</kbd></td><td>Adds a line of text at the top of the bill</td></tr>
+<tr><td><kbd>F8</kbd></td><td>Gives a discount on the whole bill: an amount such as 50, or a percentage such as 5%</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Clears the bill, after asking you</td></tr></table></div></section>
+<section id="take-the-payment"><h2>Take the payment</h2>
+<ol><li>Type <kbd>0</kbd> in the Code box and press <kbd>Enter</kbd>.</li>
+<li>Type the amount in <b>Cash</b>, <b>Card</b> or <b>UPI</b>. You can use more than one.</li>
+<li>Press <kbd>Enter</kbd>. The bill is saved when the full amount is entered, and the balance to give back is shown.</li></ol>
+<figure><a href="pictures/pos-pay.png"><img src="pictures/pos-pay.png" width="1280" height="760" alt="The customer gives 1000, the balance to return is 261" loading="lazy"></a><figcaption>The customer gives 1000, the balance to return is 261</figcaption></figure>
+<p>Only cash can be more than the bill. The total is rounded as set in <b>General Setting</b>.</p></section>
+<section id="print-again-cancel-or-correct-a-bill"><h2>Print again, cancel or correct a bill</h2>
+<p>Open <b>Billing → Bill Copy</b>. Your last bill is shown, with your 10 latest bills beside it. Click one of them to open it, or type a bill number to find another one.</p>
+<ul><li><b>Print</b> prints the bill again.</li>
+<li><b>Cancel</b> makes a second bill that takes the first one back. The stock and the customer points go back too. Only today's bills can be cancelled.</li>
+<li>If you typed cash instead of UPI, correct the payment on the same page, on the same day.</li></ul>
+<figure><a href="pictures/bill-copy.png"><img src="pictures/bill-copy.png" width="1280" height="900" alt="Find a bill and print it again" loading="lazy"></a><figcaption>Find a bill and print it again</figcaption></figure></section>
+<section id="money-paid-from-the-counter"><h2>Money paid from the counter</h2>
+<p>Enter every payment from the cash box, so the cash is right at the end of the day. Use the <b>Finance</b> menu at the top.</p>
+<div class="scroll"><table><tr><th>Page</th><th>Use it for</th></tr>
+<tr><td>Cash Payment</td><td>Cash given to a supplier. It also goes into the supplier's account.</td></tr>
+<tr><td>Staff Credit</td><td>Advance given to staff. It is taken off the salary.</td></tr>
+<tr><td>Expenses</td><td>Tea, courier, repairs and other small costs.</td></tr>
+<tr><td>Bundle</td><td>Transport and handling charges of parcels that arrived.</td></tr></table></div>
+<p>On the <b>Bundle</b> page you see only the bundles you entered yourself. Choose a supplier and click <b>All history</b> to see every parcel from them, the newest first. <b>Today</b> and <b>Yesterday</b> show one day, <b>Show</b> uses the dates in the boxes.</p>
+<figure><a href="pictures/bundle.png"><img src="pictures/bundle.png" width="1280" height="900" alt="All bundles from one supplier" loading="lazy"></a><figcaption>All bundles from one supplier</figcaption></figure></section>
+<section id="close-the-day"><h2>Close the day</h2>
+<ol><li>Open <b>Billing → Statement</b>.</li>
+<li>Count the notes. Enter the ones that stay in the box under <b>Stand By</b>, and the ones you take out under <b>Cash Taken</b>.</li>
+<li>Look at the result below. <b>Correct</b> means that the cash is right. <b>Short</b> means that cash is missing, <b>Excess</b> that there is too much.</li>
+<li>Click <b>Finish Request</b> and confirm it.</li></ol>
+<figure><a href="pictures/pos-statement.png"><img src="pictures/pos-statement.png" width="1280" height="1020" alt="Count the notes at the end of the day" loading="lazy"></a><figcaption>Count the notes at the end of the day</figcaption></figure>
+<p class="note">After this, the user cannot make, cancel or correct bills for that day, or add expenses and staff credits. The Super Admin can open the day again in <b>Statement → Sale Report</b>. The Stand By amount is the opening cash of the next day.</p>
+<p><b>Bill List</b> shows all your bills of a day, with the cash, card and UPI of each. Cancelled bills are marked. Click a bill to open it in Bill Copy.</p>
+<figure><a href="pictures/bill-list.png"><img src="pictures/bill-list.png" width="1280" height="860" alt="All bills of the day" loading="lazy"></a><figcaption>All bills of the day</figcaption></figure></section><div class="near"><a href="start.html">← Getting started</a><a class="next" href="invoices.html">Invoices and quotations →</a></div>
+</main>
+</div>
+<script src="assets/guide.js"></script>
+</body>
+</html>

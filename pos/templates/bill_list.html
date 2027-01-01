@@ -1,0 +1,118 @@
+{% extends 'layouts2/main.html' %}
+
+{% block content %}
+
+<style>
+    .bill-search { display: flex; flex-wrap: wrap; gap: 12px 40px; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
+    .bill-search form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+    .bill-search label { display: block; margin-bottom: 4px; }
+    .bill-search .form-control { width: 140px; height: 40px; }
+    .bill-search .btn { height: 40px; margin: 0; }
+    .bill-short { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+    .bill-short b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+    .bill-table { min-width: 1000px; font-variant-numeric: tabular-nums; }
+    .bill-table th, .bill-table td { white-space: nowrap; text-align: right; }
+    .bill-table .left { text-align: left; }
+    .bill-table tbody tr[data-href] { cursor: pointer; }
+    .bill-table tbody tr[data-href]:hover > *, .bill-table tbody tr[data-href]:focus-within > * { background-color: #fff4e5; }
+    .bill-table tbody a { color: inherit; font-weight: 600; }
+    .bill-table .cancelled > * { color: #a3a3a3; }
+    .bill-table .cancelled .amount { text-decoration: line-through; }
+    .bill-table .badge { margin-left: 8px; font-weight: 600; }
+    .bill-table tfoot th { padding-top: 16px; padding-bottom: 16px; border-top: 2px solid #333; font-weight: 700; }
+    .bill-cash { width: 100%; max-width: 360px; margin: 24px 0 0 auto; padding: 14px 20px; border: 1px solid #dee2e6; border-radius: 6px; }
+    .bill-cash table { width: 100%; }
+    .bill-cash td, .bill-cash th { padding: 4px 0; }
+    .bill-cash th { padding-top: 10px; font-size: 17px; }
+    .bill-cash tr > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+
+<h4 class="page-title mb-4">Bill List</h4>
+
+<div class="card mb-4">
+    <div class="card-body">
+
+        <div class="bill-search">
+            <form method="GET" action="">
+                <div>
+                    <label for="invoice_date">Bill Date:</label>
+                    <input onchange="this.form.submit();" type="text" class="form-control datepicker" id="invoice_date" name="invoice_date" value="{{ form_invoice_date }}">
+                </div>
+                <button type="submit" name="day" value="today" class="btn btn-secondary">Today</button>
+                <button type="submit" name="day" value="yesterday" class="btn btn-secondary">Yesterday</button>
+            </form>
+            <div class="bill-short">
+                <span>Bills<b>{{ counts.bills }}</b></span>
+                {% if counts.cancelled %}<span>Cancelled<b>{{ counts.cancelled }}</b></span>{% endif %}
+                <span>Sale<b>{{ total.sale|floatformat:2 }}</b></span>
+                <span>Cash<b>{{ total.cash|floatformat:2 }}</b></span>
+                <span>Card<b>{{ total.card|floatformat:2 }}</b></span>
+                <span>UPI<b>{{ total.upi|floatformat:2 }}</b></span>
+                {% if total.credit %}<span>Credit<b>{{ total.credit|floatformat:2 }}</b></span>{% endif %}
+            </div>
+        </div>
+
+        <div class="table-responsive">
+        <table class="table bill-table mb-0">
+            <thead>
+                <tr><th class="left">SL.</th><th class="left">DATE &amp; TIME</th><th class="left">BILL NO.</th>
+                <th>SALE</th><th>DISCOUNT</th><th>ROUND OFF</th><th>PAYABLE</th><th>CARD</th><th>UPI</th><th>CREDIT</th><th>CASH</th></tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr {% if row.cancelled %}class="cancelled"{% endif %} data-href="{{ row.href }}">
+                    <td class="left">{{ forloop.counter }}.</td>
+                    <td class="left">{{ row.bill.invoice_date|date:"d/m/Y h:i A" }}</td>
+                    <td class="left"><a href="{{ row.href }}">{{ row.number }}</a>{% if row.cancelled %}<span class="badge bg-danger">Cancelled</span>{% elif row.bill.cancel_no %}<span class="badge bg-secondary">Cancels {{ row.cancels }}</span>{% endif %}</td>
+                    <td class="amount">{{ row.sale|floatformat:2 }}</td>
+                    <td class="amount">{% if row.discount %}{{ row.discount|floatformat:2 }}{% else %}-{% endif %}</td>
+                    <td class="amount">{% if row.round_off %}{{ row.round_off|floatformat:2 }}{% else %}-{% endif %}</td>
+                    <td class="amount">{{ row.payable|floatformat:2 }}</td>
+                    <td class="amount">{% if row.card %}{{ row.card|floatformat:2 }}{% else %}-{% endif %}</td>
+                    <td class="amount">{% if row.upi %}{{ row.upi|floatformat:2 }}{% else %}-{% endif %}</td>
+                    <td class="amount">{% if row.credit %}{{ row.credit|floatformat:2 }}{% else %}-{% endif %}</td>
+                    <td class="amount">{% if row.cash %}{{ row.cash|floatformat:2 }}{% else %}-{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="11" class="text-center">No bills on this day.</td></tr>
+                {% endfor %}
+            </tbody>
+            {% if rows %}
+            <tfoot>
+                <tr><th class="left" colspan="3">TOTAL</th>
+                <th>{{ total.sale|floatformat:2 }}</th><th>{{ total.discount|floatformat:2 }}</th><th>{{ total.round_off|floatformat:2 }}</th><th>{{ total.payable|floatformat:2 }}</th>
+                <th>{{ total.card|floatformat:2 }}</th><th>{{ total.upi|floatformat:2 }}</th><th>{{ total.credit|floatformat:2 }}</th><th>{{ total.cash|floatformat:2 }}</th></tr>
+            </tfoot>
+            {% endif %}
+        </table>
+        </div>
+
+        <div class="bill-cash">
+            <table>
+                <tr><td>Total Cash</td><td>{{ total.cash|floatformat:2 }}</td></tr>
+                <tr><td>Expenses</td><td>{% if expenses %}-{% endif %}{{ expenses|floatformat:2 }}</td></tr>
+                <tr><th>Cash after Expenses</th><th>{{ cash_after_expenses|floatformat:2 }}</th></tr>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+{% endblock content %}
+
+{% block footer %}
+<script>
+// The whole row opens the bill in Bill Copy, not only its number
+document.querySelectorAll('.bill-table tr[data-href]').forEach(row => {
+    row.addEventListener('click', event => {
+        if (!event.target.closest('a') && !String(getSelection())) location.href = row.dataset.href;
+    });
+});
+
+$(function() {
+document.querySelector("html").setAttribute("data-layout-mode", 'light_mode');
+document.querySelector("html").setAttribute('data-layout-style', 'modern');
+document.querySelector("html").setAttribute('data-nav-color', 'light');
+});
+</script>
+{% endblock footer %}

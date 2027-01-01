@@ -1,0 +1,199 @@
+{% extends 'layouts2/main.html' %}
+{% load custom_tags %}
+
+{% block content %}
+<style>
+    /* Both rows go from the left edge to the right edge, and everything in them has the same height */
+    .bundle-form { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; }
+    .bundle-form > div { flex: 1 1 130px; min-width: 0; }
+    .bundle-form > .supplier-box { flex: 2 1 220px; }
+    .bundle-form > .buttons { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; }
+    .bundle-form label { display: block; margin-bottom: 4px; line-height: 20px; white-space: nowrap; }
+    .bundle-form .form-control, .bundle-form .select2-container .select2-selection--single, .bundle-form .btn { height: 40px; min-height: 40px; margin: 0; padding-top: 0; padding-bottom: 0; }
+    .bundle-form .select2-container { display: block; }
+    .bundle-total { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 20px 0 12px; }
+    .bundle-total b { display: block; font-size: 18px; }
+    .bundle-table { min-width: 900px; table-layout: fixed; }
+    .bundle-table .number { text-align: right; }
+    .bundle-table .middle { text-align: center; }
+    .bundle-table th { white-space: normal; vertical-align: bottom; }
+    .bundle-table td { overflow-wrap: break-word; }
+    .bundle-table tfoot th { padding-top: 20px; padding-bottom: 16px; }
+    .bundle-form + .table-responsive { margin-top: 20px; }
+    .bundle-pages { margin: 28px 0 8px; }
+    .bundle-table tr > :first-child { padding-left: 0; }
+    .bundle-table tr > :last-child { padding-right: 0; }
+    @media (max-width: 575px) {
+        .bundle-form > .supplier-box, .bundle-form > .buttons { flex-basis: 100%; }
+    }
+</style>
+
+<h4 class="page-title mb-4">Bundle</h4>
+
+{% if problem %}<div class="alert alert-danger" role="alert">{{ problem }}</div>{% endif %}
+
+<div class="modal fade" id="modalEdit">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Transport</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" class="mb-3">
+                    {% csrf_token %}
+                    <table class="table">
+                        {% for name in bundle_transport %}
+                        <tr>
+                            <td>{{ forloop.counter }}. {{ name }}</td>
+                            <td class="text-end">
+                                <button type="submit" name="delete_transport" value="{{ name }}" class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('Delete this transport from the list? Old bundles stay.');">Delete</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </form>
+                <form method="POST" class="bundle-form">
+                    {% csrf_token %}
+                    <div>
+                        <label for="add_transport">Transport Name:</label>
+                        <input class="form-control" id="add_transport" name="add_transport" maxlength="50" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Add Transport</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="mb-3">Add a bundle</h5>
+        <form method="POST" class="bundle-form" id="add_bundle">
+            {% csrf_token %}
+            <div class="supplier-box">
+                <label for="select_supplier">Supplier:</label>
+                <select name="supplier_id" id="select_supplier" class="form-control" required>
+                    <option value="">Select...</option>
+                    {% for data in supplier_list %}
+                    <option value="{{ data.id }}" {% if typed.supplier_id == data.id|stringformat:"s" %}selected{% endif %}>{{ data.supplier_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="qty">No. of Bundle:</label>
+                <input type="number" min="1" step="1" class="form-control" id="qty" name="qty" value="{{ typed.qty }}" required>
+            </div>
+            <div>
+                <label for="transport_charge">Transport Charge:</label>
+                <input type="number" min="0" step="any" class="form-control" id="transport_charge" name="transport_charge" value="{{ typed.transport_charge }}" required>
+            </div>
+            <div>
+                <label for="service_charge">Service Charge:</label>
+                <input type="number" min="0" step="any" class="form-control" id="service_charge" name="service_charge" value="{{ typed.service_charge }}" required>
+            </div>
+            <div>
+                <label for="transport">Transport: [<a href="#modalEdit" data-bs-toggle="modal">Add</a>]</label>
+                <select class="form-control form-select" id="transport" name="transport" required>
+                    <option value="">Select...</option>
+                    {% for name in bundle_transport %}
+                    <option {% if typed.transport == name %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="buttons"><button type="submit" class="btn btn-primary">Add</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="bundle-form">
+            <div>
+                <label for="start_date">From:</label>
+                <input class="form-control datepicker" type="text" id="start_date" name="start_date" value="{{ form_start_date }}">
+            </div>
+            <div>
+                <label for="end_date">To:</label>
+                <input class="form-control datepicker" type="text" id="end_date" name="end_date" value="{{ form_end_date }}">
+            </div>
+            <div class="supplier-box">
+                <label for="find_supplier">Supplier:</label>
+                <select name="supplier" id="find_supplier" class="form-control">
+                    <option value="">All suppliers</option>
+                    {% for data in supplier_list %}
+                    <option value="{{ data.id }}" {% if chosen.id == data.id %}selected{% endif %}>{{ data.supplier_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="buttons">
+                <button type="submit" class="btn btn-primary">Show</button>
+                <button type="submit" name="day" value="today" class="btn btn-secondary">Today</button>
+                <button type="submit" name="day" value="yesterday" class="btn btn-secondary">Yesterday</button>
+                <button type="submit" name="day" value="all" class="btn btn-secondary">All history</button>
+            </div>
+        </form>
+
+        {% include 'bundle_total.html' %}
+
+        <div class="table-responsive">
+        <table class="table bundle-table">
+            <colgroup><col style="width: 5%"><col style="width: 17%"><col style="width: 17%"><col style="width: 9%"><col style="width: 14%"><col style="width: 16%"><col style="width: 14%"><col style="width: 8%"></colgroup>
+            <thead>
+                <tr><th>SL.</th><th>DATE</th><th>SUPPLIER</th><th class="middle">BUNDLE</th><th>TRANSPORT</th>
+                <th class="number">TRANSPORT CHARGE</th><th class="number">SERVICE CHARGE</th><th class="number">TOTAL</th></tr>
+            </thead>
+            <tbody>
+                {% for data in bundle_list %}
+                <tr>
+                    <td>{{ forloop.counter0|add:bundle_list.start_index }}.</td>
+                    <td>{{ data.entry_date|date:"d/m/Y h:i A" }}</td>
+                    <td>{{ data.supplier.supplier_name|default:"" }}</td>
+                    <td class="middle">{{ data.qty|default:0 }}</td>
+                    <td>{{ data.transport|default:"" }}</td>
+                    <td class="number">{{ data.transport_charge|default:0|floatformat:2 }}</td>
+                    <td class="number">{{ data.service_charge|default:0|floatformat:2 }}</td>
+                    <td class="number">{{ data.service_charge|default:0|addition:data.transport_charge|floatformat:2 }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center">No bundles for this search.</td></tr>
+                {% endfor %}
+            </tbody>
+            {% if total.times %}
+            <tfoot>
+                <tr><th colspan="3">Total</th><th class="middle">{{ total.qty }}</th><th></th>
+                <th class="number">{{ total.transport|floatformat:2 }}</th><th class="number">{{ total.service|floatformat:2 }}</th><th class="number">{{ total.amount|floatformat:2 }}</th></tr>
+            </tfoot>
+            {% endif %}
+        </table>
+        </div>
+
+        {% if bundle_list.paginator.num_pages > 1 %}
+        <div class="bundle-pages d-flex gap-3 justify-content-center align-items-center">
+            {% if bundle_list.has_previous %}<a class="btn btn-outline-primary" href="?{{ same_search }}&amp;page={{ bundle_list.previous_page_number }}">Previous</a>{% endif %}
+            <span>Page {{ bundle_list.number }} of {{ bundle_list.paginator.num_pages }}</span>
+            {% if bundle_list.has_next %}<a class="btn btn-outline-primary" href="?{{ same_search }}&amp;page={{ bundle_list.next_page_number }}">Next</a>{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock content %}
+
+{% block footer %}
+<script>
+    $('#select_supplier').select2({ placeholder: 'Select a Supplier', dir: 'ltr', width: '100%' });
+    $('#find_supplier').select2({ dir: 'ltr', width: '100%' });
+
+    // A second click must not save the bundle twice. Coming back to the page makes the button work again
+    const addForm = document.getElementById('add_bundle'), addButton = addForm.querySelector('button[type=submit]');
+    addForm.addEventListener('submit', () => { addButton.disabled = true; });
+    addEventListener('pageshow', () => { addButton.disabled = false; });
+
+$(function() {
+document.querySelector("html").setAttribute("data-layout-mode", 'light_mode');
+document.querySelector("html").setAttribute('data-layout-style', 'modern');
+document.querySelector("html").setAttribute('data-nav-color', 'light');
+});
+</script>
+{% endblock footer %}
