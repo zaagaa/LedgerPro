@@ -1,0 +1,365 @@
+{% extends 'layouts2/main.html' %}
+{% block content %}
+<style>
+.bk-card { max-width: 860px; }
+.bk-path { font-family: Consolas, monospace; overflow-wrap: anywhere; }
+.bk-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.bk-places { max-height: 260px; overflow-y: auto; }
+.bk-places button { text-align: left; }
+</style>
+
+<div class="bk-card">
+<div class="bk-row mb-3">
+    <h4 class="page-title mb-0">Database Backup</h4>
+    {% if here %}
+    <form method="post" action="{% url 'take_backup' %}">{% csrf_token %}
+        <button type="submit" class="btn btn-success" id="bk_now" {% if state.running %}disabled{% endif %}>Back up now</button>
+    </form>
+    {% endif %}
+</div>
+
+{% if here %}
+<form method="post" class="card" id="bk_form">
+    {% csrf_token %}
+    <div class="card-body">
+        <div class="bk-row mb-3">
+            <h5 class="mb-0">Automatic backup</h5>
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="bk_on" name="on" value="1" {% if options.on %}checked{% endif %}>
+                <label class="form-check-label" for="bk_on">Switched on</label>
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label" for="bk_hours">Back up every</label>
+                <select class="form-select" id="bk_hours" name="hours">
+                    {% for hour in hours %}<option value="{{ hour }}" {% if hour == options.hours %}selected{% endif %}>{{ hour }} hour{{ hour|pluralize }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="bk_keep">Keep backups for</label>
+                <select class="form-select" id="bk_keep" name="keep_days" data-saved="{{ options.keep_days }}">
+                    <option value="7" {% if options.keep_days == 7 %}selected{% endif %}>7 days</option>
+                    <option value="15" {% if options.keep_days == 15 %}selected{% endif %}>15 days</option>
+                    <option value="30" {% if options.keep_days == 30 %}selected{% endif %}>30 days</option>
+                    <option value="365" {% if options.keep_days == 365 %}selected{% endif %}>1 year</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="bk_where">Keep the backups on</label>
+                <select class="form-select" id="bk_where" name="where">
+                    <option value="here">This computer only</option>
+                    <option value="network" {% if options.network %}selected{% endif %}>This computer and a network computer</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="bk_folder">Folder on the main computer</label>
+                <div class="input-group">
+                    <input class="form-control bk-path" id="bk_folder" name="folder" value="{{ options.folder }}" autocomplete="off" spellcheck="false">
+                    <button type="button" class="btn btn-outline-secondary" data-choose="bk_folder" data-start="">Choose</button>
+                </div>
+            </div>
+            <div class="col-12" id="bk_network_row" {% if not options.network %}hidden{% endif %}>
+                <label class="form-label" for="bk_network">Folder on the network computer</label>
+                <div class="input-group">
+                    <input class="form-control bk-path" id="bk_network" name="network" value="{{ options.network }}" placeholder="\\COMPUTER\Folder" autocomplete="off" spellcheck="false">
+                    <button type="button" class="btn btn-outline-secondary" data-choose="bk_network" data-start="\\">Choose</button>
+                </div>
+                <div class="form-text">Share a folder on that computer and allow writing. When it is switched off, the backups wait here and are copied later.</div>
+            </div>
+        </div>
+
+        <hr class="my-4">
+        <div class="bk-row mb-3">
+            <h5 class="mb-0">Copy to Google Drive</h5>
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="bk_drive_on" name="drive_on" value="1" {% if options.drive %}checked{% endif %}>
+                <label class="form-check-label" for="bk_drive_on">Switched on</label>
+            </div>
+        </div>
+        <div class="row g-3" id="bk_drive_row" {% if not options.drive %}hidden{% endif %}>
+            <div class="col-md-3">
+                <label class="form-label" for="bk_drive_days">How often</label>
+                <select class="form-select" id="bk_drive_days" name="drive_days">
+                    <option value="2">Every 2 days</option>
+                    <option value="1" {% if options.drive_days == 1 %}selected{% endif %}>Every day</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="bk_drive_keeps">Keep there</label>
+                <select class="form-select" id="bk_drive_keeps" name="drive_keeps">
+                    {% for count in drive_keeps %}<option value="{{ count }}" {% if count == options.drive_keeps %}selected{% endif %}>The last {{ count }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="bk_drive">Folder in Google Drive</label>
+                <div class="input-group">
+                    <input class="form-control bk-path" id="bk_drive" name="drive" value="{{ options.drive }}" placeholder="G:\My Drive\LedgerPro" autocomplete="off" spellcheck="false">
+                    <button type="button" class="btn btn-outline-secondary" data-choose="bk_drive" data-start="{{ google_drive }}">Choose</button>
+                </div>
+            </div>
+            <div class="col-12 form-text mt-2">
+                {% if not google_drive %}<span class="text-danger">Google Drive was not found on the main computer. Install Google Drive for desktop there and sign in first.</span><br>{% endif %}
+                The newest backup is copied after 9 PM, and Google Drive uploads it. A free account has 15 GB, and deleted files still count for 30 days.
+                Use an account only for the backups, with 2-Step Verification: a backup holds all data of the shop.
+            </div>
+        </div>
+
+        <div class="border rounded p-3 mt-3" id="bk_picker" hidden>
+            <div class="bk-row mb-2">
+                <span class="bk-path" id="bk_at"></span>
+                <span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="bk_up">Back</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="bk_take">Use this folder</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="bk_close">Close</button>
+                </span>
+            </div>
+            <div class="text-muted" id="bk_note" aria-live="polite"></div>
+            <div class="list-group bk-places" id="bk_places"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary mt-3">Save</button>
+        <p class="text-muted mt-3 mb-0"><span id="bk_rule"></span> Older automatic backups are deleted at the next backup. The newest one and those you make yourself are never deleted.</p>
+    </div>
+</form>
+
+<div class="card">
+    <div class="card-body" id="bk_state" aria-live="polite">
+        <div class="bk-row">
+            <span>Last backup: <b id="bk_last">{{ state.last|default:"none yet" }}</b></span>
+            <span class="badge" id="bk_badge"></span>
+        </div>
+        <div class="text-danger mt-1" id="bk_error"></div>
+        <div class="bk-row mt-2" id="bk_net_state" hidden>
+            <span>Network copy: <b id="bk_copied"></b></span>
+            <span class="badge" id="bk_net_badge"></span>
+        </div>
+        <div class="text-danger mt-1" id="bk_net_error"></div>
+        <div class="bk-row mt-2" id="bk_drive_state" hidden>
+            <span>Google Drive copy: <b id="bk_drive_copied"></b></span>
+            <span class="badge" id="bk_drive_badge"></span>
+        </div>
+        <div class="text-danger mt-1" id="bk_drive_error"></div>
+    </div>
+</div>
+{% else %}
+<div class="card"><div class="card-body">Backups are made on the main computer of the shop.</div></div>
+{% endif %}
+
+<div class="card">
+    <div class="card-body">
+        <div class="bk-row mb-2">
+            <h5 class="mb-0">Backup files</h5>
+            <span class="text-muted">{{ space }}{% if space and free_space %} ({{ free_space }}){% endif %}</span>
+        </div>
+        <div class="list-group">
+            {% for file in files %}
+            <div class="list-group-item bk-row" {% if forloop.counter > 20 %}hidden data-more{% endif %}>
+                <span>{{ file.when|date:"d-m-Y h:i A" }}
+                    <span class="text-muted">{{ file.mb }} MB{% if file.automatic %}, automatic{% endif %}</span><br>
+                    <small class="text-muted bk-path">{{ file.name }}</small></span>
+                <a href="{% url 'download_backup' file.name %}" class="btn btn-sm btn-outline-primary">Download</a>
+            </div>
+            {% empty %}
+            <div class="list-group-item">No backup files found.</div>
+            {% endfor %}
+        </div>
+        {% if files|length > 20 %}<button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="bk_more">Show all {{ files|length }}</button>{% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h5>Restore a backup</h5>
+        <p class="text-danger">This replaces all data of the shop. Everything made after that backup is lost.</p>
+        <form id="restoreForm" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="input-group">
+                <input type="file" name="backup_file" class="form-control" accept=".zip,.sql,.sqlite3" aria-label="Backup file" required>
+                <button type="submit" class="btn btn-danger">Restore</button>
+            </div>
+        </form>
+        <div id="restore-ui" class="my-3" style="display:none;">
+            <div class="progress" style="height: 25px;">
+                <div id="restore-bar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%">0%</div>
+            </div>
+            <p class="mt-2 text-center">⏱️ Elapsed Time: <span id="restore-timer">0</span> sec</p>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block footer %}
+{{ state|json_script:"bk_first" }}
+<script>
+(function () {
+    const $id = id => document.getElementById(id);
+    $id("bk_more")?.addEventListener("click", function () {
+        document.querySelectorAll("[data-more]").forEach(row => row.hidden = false);
+        this.remove();
+    });
+    if (!$id("bk_form")) return;
+
+    // ---- What the last backup did ----
+    const badge = (el, text, colour) => { el.textContent = text; el.className = "badge bg-" + colour; };
+    let wasRunning = false;
+    function show(now) {
+        $id("bk_last").textContent = now.last || "none yet";
+        $id("bk_error").textContent = now.error;
+        if (now.running) badge($id("bk_badge"), "Working...", "warning");
+        else if (now.error) badge($id("bk_badge"), "Did not work", "danger");
+        else if (now.last) badge($id("bk_badge"), "Complete", "success");
+        else badge($id("bk_badge"), "Starts by itself", "secondary");
+        $id("bk_now").disabled = now.running;
+        $id("bk_net_state").hidden = !now.network;
+        $id("bk_copied").textContent = now.copied || "none yet";
+        $id("bk_net_error").textContent = now.network ? now.network_error : "";
+        if (now.network_error) badge($id("bk_net_badge"), now.waiting ? now.waiting + " waiting" : "Not found", "warning");
+        else badge($id("bk_net_badge"), now.copied ? "Copied" : "Waiting", now.copied ? "success" : "secondary");
+        $id("bk_drive_state").hidden = !now.drive;
+        $id("bk_drive_copied").textContent = now.drive_copied || "none yet";
+        $id("bk_drive_error").textContent = now.drive ? now.drive_error : "";
+        if (now.drive_error) badge($id("bk_drive_badge"), "Did not work", "danger");
+        else badge($id("bk_drive_badge"), now.drive_copied ? "Copied" : "Waiting", now.drive_copied ? "success" : "secondary");
+        // The list below has a new file now. Not while a folder is being chosen or something was typed
+        if (wasRunning && !now.running && !changed) location.reload();
+        wasRunning = now.running;
+    }
+    let changed = false;
+    $id("bk_form").addEventListener("input", () => { changed = true; });
+    show(JSON.parse($id("bk_first").textContent));
+    setInterval(async () => {
+        try {
+            const answer = await fetch("{% url 'backup_state' %}");
+            if (answer.ok && !answer.redirected) show(await answer.json());
+        } catch (e) { /* the server is restarting */ }
+    }, 4000);
+
+    $id("bk_where").addEventListener("change", function () { $id("bk_network_row").hidden = this.value !== "network"; });
+
+    function rule() {
+        const days = Number($id("bk_keep").value);
+        $id("bk_rule").textContent = "All automatic backups of the last 2 days stay, then one a day for " + Math.min(days, 30) + " days" +
+            (days > 30 ? " and one a month for a year." : ".");
+    }
+    $id("bk_keep").addEventListener("change", rule);
+    rule();
+    $id("bk_form").addEventListener("submit", event => {
+        const keep = $id("bk_keep");
+        if (Number(keep.value) < Number(keep.dataset.saved) &&
+            !confirm("Automatic backups older than " + keep.value + " days will be deleted. Save?")) event.preventDefault();
+    });
+    $id("bk_drive_on").addEventListener("change", function () { $id("bk_drive_row").hidden = !this.checked; });
+
+    // ---- Choosing a folder ----
+    let field, trail = [];
+    async function open(at) {
+        const places = $id("bk_places");
+        $id("bk_at").textContent = at === "" ? "This computer" : at === "\\\\" ? "Network" : at;
+        // Only inside a disk or a shared folder something can be written
+        $id("bk_take").hidden = at === "" || /^\\\\[^\\]*$/.test(at);
+        $id("bk_up").hidden = trail.length < 2;
+        places.replaceChildren();
+        $id("bk_note").textContent = at === "\\\\" ? "Looking for computers..." : "Opening...";
+        let answer;
+        try {
+            answer = await (await fetch("{% url 'backup_places' %}?at=" + encodeURIComponent(at))).json();
+        } catch (e) {
+            answer = { places: [], error: "This did not work. Please try again." };
+        }
+        if (trail[trail.length - 1] !== at) return;  // something else was clicked in the meantime
+        $id("bk_note").textContent = answer.error || (answer.places.length ? "" :
+            at === "\\\\" ? "No computer with a shared folder was found. Type the folder by hand, such as \\\\COMPUTER\\Backup." : "No folders in here.");
+        for (const place of answer.places) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "list-group-item list-group-item-action";
+            button.textContent = place.name;
+            button.addEventListener("click", () => { trail.push(place.path); open(place.path); });
+            places.append(button);
+        }
+    }
+    document.querySelectorAll("[data-choose]").forEach(button => button.addEventListener("click", () => {
+        field = $id(button.dataset.choose);
+        trail = [button.dataset.start];
+        $id("bk_picker").hidden = false;
+        $id("bk_picker").scrollIntoView({ block: "nearest" });
+        open(trail[0]);
+    }));
+    $id("bk_up").addEventListener("click", () => { trail.pop(); open(trail[trail.length - 1]); });
+    $id("bk_close").addEventListener("click", () => { $id("bk_picker").hidden = true; });
+    $id("bk_take").addEventListener("click", () => {
+        field.value = trail[trail.length - 1];
+        changed = true;
+        $id("bk_picker").hidden = true;
+    });
+})();
+</script>
+<script>
+    let timerInterval, elapsed = 0;
+
+    function startTimer() {
+        elapsed = 0;
+        $("#restore-timer").text("0");
+        timerInterval = setInterval(() => {
+            elapsed++;
+            $("#restore-timer").text(elapsed);
+        }, 1000);
+    }
+
+    function stopTimer() {
+        clearInterval(timerInterval);
+    }
+
+    function updateProgress(percent) {
+        $("#restore-bar").css("width", percent + "%").text(percent + "%");
+    }
+
+    $("#restoreForm").on("submit", function (e) {
+        e.preventDefault();
+        if (!confirm("Replace all data of the shop with this backup?")) return;
+
+        const formData = new FormData(this);
+        $("#restore-ui").show();
+        updateProgress(10);
+        startTimer();
+
+        $.ajax({
+            url: "{% url 'restore_backup' %}",
+            method: "POST",
+            data: formData,
+            processData: false,
+            contentType: false,
+            xhr: function () {
+                const xhr = new window.XMLHttpRequest();
+
+                // Simulate progress
+                xhr.addEventListener("loadstart", () => updateProgress(20));
+                xhr.addEventListener("progress", () => updateProgress(50));
+                xhr.addEventListener("loadend", () => updateProgress(90));
+
+                return xhr;
+            },
+            success: function (res) {
+                updateProgress(100);
+                stopTimer();
+                setTimeout(() => {
+                    if (res.success) {
+                        alert("✅ Restore completed in " + elapsed + " sec");
+                        location.reload();
+                    } else {
+                        alert("❌ Restore failed: " + res.error);
+                    }
+                }, 500);
+            },
+            error: function () {
+                stopTimer();
+                updateProgress(0);
+                alert("❌ Restore failed. Check server logs.");
+            }
+        });
+    });
+</script>
+
+{% endblock footer %}

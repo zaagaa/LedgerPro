@@ -1,0 +1,117 @@
+{% extends 'stock_base.html' %}
+
+{% block style %}
+    .stock-page .brand { display: grid; grid-template-columns: 2fr 1.4fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .stock-page td .form-control { width: 95px; margin-left: auto; text-align: right; }
+    .stock-page td input[type=checkbox] { width: 18px; height: 18px; }
+    @media (max-width: 767px) { .stock-page .brand { grid-template-columns: 1fr 1fr; } }
+{% endblock %}
+
+{% block stock %}
+{% if groups %}
+<div class="note">When the pieces left reach the <b>minimum</b>, the item comes to Low Stock &amp; Order, to fill it up to the <b>maximum</b>. Tick <b>Order</b> to use the limits.</div>
+<div class="panel pb-1">{% include 'stock_filters.html' %}</div>
+
+{% for group in groups %}
+{% with first=group.first %}
+<form method="post" action="{% url 'save_stock_limits' %}" class="panel stock-row" data-name="{{ first.name }}" data-brand="{{ first.brand }}"
+      data-supplier="{% for supplier in group.suppliers %}{{ supplier.supplier_name }}|{% endfor %}"
+      data-search="{% for item in group.items %}{{ item.description }} {% for stock in item.stocks %}{{ stock.barcode }} {{ stock.supplier.supplier_name }} {% endfor %}{% endfor %}">
+    {% csrf_token %}
+    <input type="hidden" name="group" value="{{ first.id }}">
+    <div class="panel-top">
+        <h5>{{ first.name }}{% if first.brand %} – {{ first.brand }}{% endif %}</h5>
+        <div>
+            {% if group.items|length > 1 %}<button type="button" class="btn plain copy-first">Use first row for all</button>{% endif %}
+            <button type="submit" class="btn btn-success">Save</button>
+        </div>
+    </div>
+
+    {% if first.brand_id %}
+    <div class="brand">
+        <div>
+            <label for="supplier_{{ first.id }}">Order from</label>
+            <select name="supplier" id="supplier_{{ first.id }}" class="form-control">
+                <option value="">Not chosen</option>
+                {% for supplier in group.suppliers %}
+                <option value="{{ supplier.id }}" {% if supplier == group.chosen %}selected{% endif %}>{{ supplier.supplier_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="mobile_{{ first.id }}">WhatsApp number</label>
+            <input type="tel" name="whatsapp_mobile" id="mobile_{{ first.id }}" class="form-control" value="{{ group.mobile }}" maxlength="20">
+        </div>
+        <div>
+            <label for="order_{{ first.id }}">Minimum order (boxes)</label>
+            <input type="number" name="minimum_order_qty" id="order_{{ first.id }}" class="form-control" min="0" step="any" value="{{ group.setting.minimum_order_qty|default:0|floatformat }}">
+        </div>
+        <div>
+            <label for="box_{{ first.id }}">Pieces in a box</label>
+            <input type="number" name="per_box" id="box_{{ first.id }}" class="form-control" min="1" value="{{ group.setting.per_box_contain|default:1 }}">
+        </div>
+    </div>
+    {% else %}
+    <p>This item has no brand, so automatic WhatsApp orders skip it. It still comes to Low Stock &amp; Order.</p>
+    {% endif %}
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th class="num">Left</th>
+                    <th class="num">Minimum</th>
+                    <th class="num">Maximum</th>
+                    <th class="num">Own box size</th>
+                    <th>Order</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in group.items %}
+                <tr>
+                    <td class="main">{{ item.details|join:", "|default:"All pieces" }}</td>
+                    <td class="num">{{ item.left|floatformat }}</td>
+                    <td><input type="number" name="minimum_{{ item.id }}" data-field="minimum" class="form-control" min="0" step="any" value="{{ item.setting.minimum_stock|default:0|floatformat }}" aria-label="Minimum of {{ item.description }}"></td>
+                    <td><input type="number" name="maximum_{{ item.id }}" data-field="maximum" class="form-control" min="0" step="any" value="{{ item.setting.maximum_stock|default:0|floatformat }}" aria-label="Maximum of {{ item.description }}"></td>
+                    <td><input type="number" name="per_box_{{ item.id }}" data-field="box" class="form-control" min="1" value="{{ item.setting.per_box_contain|default_if_none:'' }}" placeholder="same" aria-label="Own box size of {{ item.description }}"></td>
+                    <td><input type="checkbox" name="enabled_{{ item.id }}" data-field="enabled" {% if item.setting.enabled %}checked{% endif %} aria-label="Order {{ item.description }}"></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</form>
+{% endwith %}
+{% endfor %}
+<div class="panel empty no-match d-none">No item matches.</div>
+{% else %}
+{% include 'stock_nothing.html' %}
+{% endif %}
+{% endblock %}
+
+{% block stock_script %}
+<script>
+    // Fills the boxes only. Nothing is stored until Save is pressed
+    document.querySelectorAll('.stock-page .copy-first').forEach(button => {
+        button.addEventListener('click', () => {
+            const rows = button.closest('form').querySelectorAll('tbody tr');
+            rows[0].querySelectorAll('[data-field]').forEach(first => {
+                rows.forEach(row => {
+                    const field = row.querySelector(`[data-field=${first.dataset.field}]`);
+                    if (field.type === 'checkbox') field.checked = first.checked;
+                    else field.value = first.value;
+                });
+            });
+        });
+    });
+
+    // Warn when typed limits would be lost
+    let changed = false;
+    document.querySelectorAll('.stock-page form').forEach(form => {
+        form.addEventListener('input', () => { changed = true; });
+        form.addEventListener('submit', () => { changed = false; });
+    });
+    window.addEventListener('beforeunload', event => { if (changed) event.preventDefault(); });
+</script>
+{% endblock %}

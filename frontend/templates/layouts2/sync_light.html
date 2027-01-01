@@ -1,0 +1,4 @@
+{# The light of the online sync. Only shown when SYNC_LIGHT is there; the look and the refresh are in main.html #}
+<a href="{% url 'about' %}" class="sync-light sync-{{ SYNC_LIGHT.colour }}" title="{{ SYNC_LIGHT.title }}">
+    <span class="sync-dot"></span><span class="sync-light-text">{{ SYNC_LIGHT.text }}</span>
+</a>

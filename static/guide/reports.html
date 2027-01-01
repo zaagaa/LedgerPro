@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reports - LedgerPro guide</title>
+<meta name="description" content="Sales, GST and comparisons.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<header><div class="wrap">
+<a href="index.html"><img src="assets/ledgerpro-light.svg" alt="LedgerPro guide"></a>
+<nav><a href="https://help.ledger.in.net/">Newest guide on the website</a></nav>
+<a class="button" href="/">←&nbsp;Dashboard</a>
+</div></header>
+<div class="wrap page">
+<aside>
+<label for="search">Search the guide</label>
+<input id="search" type="search" placeholder="For example: cancel a bill" autocomplete="off">
+<ul id="found" hidden></ul>
+<details open><summary>All topics</summary><ul class="menu"><li><a href="start.html">Getting started</a></li><li><a href="billing.html">Billing</a></li><li><a href="items.html">Items and tax</a></li><li><a href="purchases.html">Purchases</a></li><li><a href="stock.html">Stock</a></li><li><a href="suppliers.html">Suppliers</a></li><li><a href="customers.html">Customers and points</a></li><li><a href="staff.html">Staff</a></li><li><a href="money.html">Expenses and bank</a></li><li><a href="reports.html" aria-current=page>Reports</a></li><li><a href="settings.html">Settings</a></li></ul></details>
+</aside>
+<main>
+<h1>Reports</h1><p class="about">Sales, GST and comparisons.</p><p class="who"><b>Who can use this:</b> Only the Super Admin sees the Statement menu. Auditor users see Day Wise, GSTR1, Month Wise, Year Wise and the purchase statement.</p><ul class="toc"><li><a href="#which-report-do-i-need">Which report do I need?</a></li><li><a href="#gstr1-summary">GSTR1 Summary</a></li><li><a href="#sale-report">Sale Report</a></li><li><a href="#bill-wise-and-day-wise">Bill Wise and Day Wise</a></li><li><a href="#compare-sale">Compare Sale</a></li></ul><section id="which-report-do-i-need"><h2>Which report do I need?</h2>
+<div class="scroll"><table><tr><th>Question</th><th>Page</th></tr>
+<tr><td>Which bills were made on a day?</td><td>Bill Wise</td></tr>
+<tr><td>What was the sale of each day?</td><td>Day Wise</td></tr>
+<tr><td>Was the cash of each cashier right?</td><td>Sale Report</td></tr>
+<tr><td>What do I give my accountant for GST?</td><td>GSTR1 Summary</td></tr>
+<tr><td>How do sales, purchases and costs compare in a year?</td><td>Analysis Report</td></tr>
+<tr><td>Which items sell more, or less, than before?</td><td>Trend Analysis</td></tr>
+<tr><td>How much of each item was sold?</td><td>Inventory Wise</td></tr>
+<tr><td>What was the sale of each month or year?</td><td>Month Wise, Year Wise</td></tr>
+<tr><td>How does the sale go from day to day?</td><td>Daily Sale Graph</td></tr>
+<tr><td>Was this festival better than the last one?</td><td>Compare Sale</td></tr></table></div></section>
+<section id="gstr1-summary"><h2>GSTR1 Summary</h2>
+<p>Choose the month and click <b>Show</b>. You see the sale and the tax for each GST rate and for each HSN code. Click an HSN code to see its bills. Check the figures with your accountant before you file.</p>
+<figure><a href="pictures/gstr1.png"><img src="pictures/gstr1.png" width="1280" height="760" alt="GST of one month" loading="lazy"></a><figcaption>GST of one month</figcaption></figure></section>
+<section id="sale-report"><h2>Sale Report</h2>
+<p>One line for each cashier and day: sale, discount, returns, expenses, UPI, card, cash taken and the shortage. If a cashier closed the day too early, open it again here.</p>
+<figure><a href="pictures/sale-report.png"><img src="pictures/sale-report.png" width="1280" height="760" alt="One line for each cashier" loading="lazy"></a><figcaption>One line for each cashier</figcaption></figure></section>
+<section id="bill-wise-and-day-wise"><h2>Bill Wise and Day Wise</h2>
+<p>Bill Wise lists the bills of one day. Click a bill to see its items. Day Wise shows the total of each day between two dates.</p>
+<figure><a href="pictures/day-wise.png"><img src="pictures/day-wise.png" width="1280" height="760" alt="The sale of each day" loading="lazy"></a><figcaption>The sale of each day</figcaption></figure></section>
+<section id="compare-sale"><h2>Compare Sale</h2>
+<p>Choose the first day and the number of days of each period, for example 20 days before Diwali in three years. The days are shown side by side with a total.</p></section><div class="near"><a href="money.html">← Expenses and bank</a><a class="next" href="settings.html">Settings →</a></div>
+</main>
+</div>
+<script src="assets/guide.js"></script>
+</body>
+</html>

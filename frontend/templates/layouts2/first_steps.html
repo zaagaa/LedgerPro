@@ -1,0 +1,47 @@
+{# Leads a new shop to its first bill. Shown until the first bill is saved, see dashboard/first_steps.py #}
+{% if FIRST_STEPS %}
+<style>
+    .first-steps ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px; margin: 20px 0 0; padding: 0; list-style: none; }
+    .first-steps li { display: flex; gap: 12px; }
+    .first-steps .number { flex: none; width: 32px; height: 32px; border: 2px solid #c4ccd4; border-radius: 50%; font-weight: 700; line-height: 28px; text-align: center; }
+    .first-steps .now .number { border-color: #fe9f43; background: #fe9f43; color: #092c4c; }
+    .first-steps .done .number { border-color: #1b7f3b; background: #1b7f3b; color: #fff; }
+    .first-steps h6 { margin: 5px 0 4px; font-weight: 700; }
+    .first-steps p { margin: 0 0 12px; }
+</style>
+<div class="card first-steps">
+    <div class="card-body">
+        <h4>{% if FIRST_STEPS.now == 3 %}You are ready for your first bill{% else %}Before your first bill{% endif %}</h4>
+        {% if FIRST_STEPS.may_add %}
+        <ol>
+            <li class="{% if FIRST_STEPS.hsn_done %}done{% else %}now{% endif %}">
+                <span class="number">{% if FIRST_STEPS.hsn_done %}&#10003;{% else %}1{% endif %}</span>
+                <div>
+                    <h6>Add an {{ request.session.TAX_CODE_NAME|default:"HSN"|upper }} code</h6>
+                    <p>The code and tax % of what you sell. {% if COMPANY.tax_number %}Your auditor can tell you both.{% else %}Without a GST number, enter 0 as the tax %.{% endif %}</p>
+                    {% if FIRST_STEPS.now == 1 %}<a class="btn btn-primary" href="{% url 'tax_code' %}#add">Add code</a>{% endif %}
+                </div>
+            </li>
+            <li class="{% if FIRST_STEPS.item_done %}done{% elif FIRST_STEPS.now == 2 %}now{% endif %}">
+                <span class="number">{% if FIRST_STEPS.item_done %}&#10003;{% else %}2{% endif %}</span>
+                <div>
+                    <h6>Add an item to Inventory</h6>
+                    <p>Its name, its code from step 1 and its price.</p>
+                    {% if FIRST_STEPS.now == 2 %}<a class="btn btn-primary" href="{% url 'inventory' %}#add">Add item</a>{% endif %}
+                </div>
+            </li>
+            <li class="{% if FIRST_STEPS.now == 3 %}now{% endif %}">
+                <span class="number">3</span>
+                <div>
+                    <h6>Make the first bill</h6>
+                    <p>In Point of Sale, type the name of the item and press Enter. When all items are in, type 0 and press Enter to take the money.</p>
+                    {% if FIRST_STEPS.now == 3 and request.resolver_match.url_name != 'pos' %}<a class="btn btn-primary" href="{% url 'pos' %}">Open Point of Sale</a>{% endif %}
+                </div>
+            </li>
+        </ol>
+        {% else %}
+        <p>There are no items to sell yet. Please ask the owner of the shop to add them.</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
