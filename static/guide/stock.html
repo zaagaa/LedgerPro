@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock - LedgerPro guide</title>
+<meta name="description" content="See what is left, what to order and what does not sell.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<header><div class="wrap">
+<a href="index.html"><img src="assets/ledgerpro-light.svg" alt="LedgerPro guide"></a>
+<nav><a href="https://help.ledger.in.net/">Newest guide on the website</a></nav>
+<a class="button" href="/">←&nbsp;Dashboard</a>
+</div></header>
+<div class="wrap page">
+<aside>
+<label for="search">Search the guide</label>
+<input id="search" type="search" placeholder="For example: cancel a bill" autocomplete="off">
+<ul id="found" hidden></ul>
+<details open><summary>All topics</summary><ul class="menu"><li><a href="start.html">Getting started</a></li><li><a href="billing.html">Billing</a></li><li><a href="items.html">Items and tax</a></li><li><a href="purchases.html">Purchases</a></li><li><a href="stock.html" aria-current=page>Stock</a></li><li><a href="suppliers.html">Suppliers</a></li><li><a href="customers.html">Customers and points</a></li><li><a href="staff.html">Staff</a></li><li><a href="money.html">Expenses and bank</a></li><li><a href="reports.html">Reports</a></li><li><a href="settings.html">Settings</a></li></ul></details>
+</aside>
+<main>
+<h1>Stock</h1><p class="about">See what is left, what to order and what does not sell.</p><p class="who"><b>Who can use this:</b> Only the Super Admin sees these pages.</p><ul class="toc"><li><a href="#switch-it-on">Switch it on</a></li><li><a href="#current-stock">Current Stock</a></li><li><a href="#minimum-and-maximum">Minimum and maximum</a></li><li><a href="#low-stock-and-order">Low Stock and Order</a></li><li><a href="#stock-history">Stock History</a></li><li><a href="#not-selling">Not Selling</a></li></ul><section id="switch-it-on"><h2>Switch it on</h2>
+<p>LedgerPro follows the stock of the purchases you choose. Open a purchase and switch on <b>Stock Maintenance</b>. Purchases without it are not counted on these pages.</p></section>
+<section id="current-stock"><h2>Current Stock</h2>
+<p>Shows for every item how many pieces were bought, sold and left, and their value at the buying price. Filter by item, brand, supplier or status.</p>
+<figure><a href="pictures/stock-current.png"><img src="pictures/stock-current.png" width="1280" height="760" alt="Pieces left of each item and size" loading="lazy"></a><figcaption>Pieces left of each item and size</figcaption></figure>
+<p>The status <b>Check count</b> means that more pieces were sold than bought. Count that item in the shop.</p></section>
+<section id="minimum-and-maximum"><h2>Minimum and maximum</h2>
+<p>Set for each item the <b>Minimum</b>, when you want to order, and the <b>Maximum</b>, how much you want to have after ordering. Tick <b>Order</b> and click <b>Save</b>. You can also choose the supplier and how many pieces are in a box.</p>
+<figure><a href="pictures/stock-limits.png"><img src="pictures/stock-limits.png" width="1280" height="760" alt="Limits for each size" loading="lazy"></a><figcaption>Limits for each size</figcaption></figure></section>
+<section id="low-stock-and-order"><h2>Low Stock and Order</h2>
+<p>Items that reached their minimum are listed here, sorted by supplier, with the number of pieces and boxes to order. Click <b>Copy order</b> and send it to the supplier.</p>
+<figure><a href="pictures/stock-low.png"><img src="pictures/stock-low.png" width="1280" height="760" alt="What to order from a supplier" loading="lazy"></a><figcaption>What to order from a supplier</figcaption></figure>
+<p>If you have an AiSensy WhatsApp account, orders can go out by themselves. Enter it in <b>General Setting</b>.</p></section>
+<section id="stock-history"><h2>Stock History</h2>
+<p>Choose one item to see every purchase and sale of it, with the pieces left after each.</p></section>
+<section id="not-selling"><h2>Not Selling</h2>
+<p>Lists items in stock that were not sold for 30, 60 or 90 days, with their value. Use it to decide what to put on offer.</p></section><div class="near"><a href="purchases.html">← Purchases</a><a class="next" href="suppliers.html">Suppliers →</a></div>
+</main>
+</div>
+<script src="assets/guide.js"></script>
+</body>
+</html>

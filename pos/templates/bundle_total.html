@@ -1,0 +1,8 @@
+{% if total.times %}
+<div class="bundle-total">
+    <span>Last bundle<b>{{ total.last|date:"d/m/Y" }}</b></span>
+    <span>Times<b>{{ total.times }}</b></span>
+    <span>Bundles<b>{{ total.qty }}</b></span>
+    <span>Charges<b>{{ total.amount|floatformat:2 }}</b></span>
+</div>
+{% endif %}

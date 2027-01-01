@@ -1,0 +1,33 @@
+{% extends 'layouts2/setup_steps.html' %}
+{% block title %}Add your company{% endblock %}
+{% block step %}2{% endblock %}
+{% block content %}
+        <h2>Add your company</h2>
+        <p class="intro">These details are printed on your bills.</p>
+        {% include 'company_modal_form.html' %}
+{% endblock %}
+{% block footer %}
+<script>
+    const form = document.getElementById('companyForm');
+    const state = document.getElementById('id_state');
+
+    function loadStates() {
+        $.get('{% url 'get_states_by_country' %}', {country: $('#id_country').val()}, function (data) {
+            const names = data.states.map(name => new Option(name, name, false, name === state.dataset.selected));
+            state.replaceChildren(new Option('Select state', ''), ...names);
+        });
+    }
+
+    $('#id_country').on('change', loadStates);
+    loadStates();
+
+    form.addEventListener('submit', function (event) {
+        form.classList.add('was-validated');
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            return;
+        }
+        form.querySelector('[type=submit]').disabled = true;  // A second click would add the company twice
+    });
+</script>
+{% endblock %}
